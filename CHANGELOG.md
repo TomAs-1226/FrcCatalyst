@@ -88,9 +88,42 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   `SwerveSubsystem` reads the drivetrain state through it too: one Phoenix `getState()` a loop
   where pose, heading, chassis velocity and the module arrays each made their own (eight to twelve
   a loop by the same code reading). Resetting the pose discards the loop's copy.
+- **Catalyst Core, second piece: fault isolation** (`frc.lib.catalyst.core.CatalystFaults`). One
+  part of the robot program throwing no longer stops the rest. Measured on the alpha-7 scheduler
+  first: an exception from a command's body came straight out of `Scheduler.run()`, every command
+  that had not yet run that loop was skipped, and uncaught in the robot loop it restarted the robot
+  program. Now a `CatalystCommand` that throws is cancelled together with the group it is part of,
+  so a sequence does not carry on to "score" past an arm move that failed, its mechanisms go back
+  to their default commands, and the other commands run that same loop as usual. `CatalystOpMode`
+  guards each step of its loop separately (the scheduler, status, health, and your `onPeriodic`),
+  so a throw from one does not skip the others. Every failure is counted per unit and readable
+  through `CatalystFaults.faults()` and `total()`, and under `Catalyst/Core/Faults/` in telemetry.
+  `CatalystFaults.guard("Vision", vision::update)` isolates code of your own.
+  `CatalystFaults.setEnabled(false)` lets exceptions out as before, for debugging at a desk. Only
+  `RuntimeException` is isolated; an `Error` still propagates. Tested against the real scheduler
+  on a desktop, not on a robot.
+- **A survived failure is logged as a bug, and every run leaves a report.** Not crashing makes a
+  failure easy to miss, so each unit that fails keeps a bug record (`CatalystFaults.bugs()`): what
+  was thrown, the stack frames, when it first and last happened, how often, whether the robot was
+  enabled, and what the robot did instead. Code that already has a safe answer can file one
+  without throwing: `CatalystFaults.report("Shooter", "distance was NaN", "used the last good
+  shot")`. `CatalystRunReport` writes one JSON file per run with the opmodes that ran, loop timing
+  (`CatalystCore.loopStats()`: average, worst, overruns past 30 ms), the bugs and the health
+  events. `CatalystOpMode` starts it; the file is rewritten when an opmode ends, a few seconds
+  after a bug appears, and at shutdown, from a background thread so the loop never waits on the
+  disk. It goes to `/home/systemcore/catalyst/runs/` on a Systemcore and `catalyst-runs/`
+  elsewhere, newest 30 kept. `python tools/catalyst-run-report.py` reads one run or all of them,
+  groups the same bug across runs, prints the first stack frame in the team's own code, and exits
+  1 when there are bugs, so a script or an agent can ask "did anything go wrong?" without reading
+  a log; `--json` gives the same as data. Not yet run on a Systemcore, so the path and the write
+  timing there are untested.
 
 ### Changed
 
+- **A mechanism whose `periodic()` keeps throwing is reported every five seconds, not fifty times a
+  second.** The throw was already caught, but each one wrote a full stack trace to the Driver
+  Station, which is a loop overrun of its own. The first failure is still reported at once with its
+  stack trace; after that the report carries the count.
 - **Less work in every loop.** Four per-loop costs found by reading the publish path, none of them
   measured on a robot yet. A health check's detail text is now built only while its condition
   holds; it used to be built every loop for every check, about 45 `String.format` calls a loop on a

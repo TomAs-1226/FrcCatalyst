@@ -42,6 +42,30 @@ public final class CatalystCore {
 
     private static final long STALE_NANOS = (long) (STALE_SECONDS * 1e9);
 
+    /** A loop this much longer than the nominal 20 ms counts as an overrun in {@link #loopStats()}. */
+    public static final double OVERRUN_SECONDS = 0.03;
+
+    private static final long OVERRUN_NANOS = (long) (OVERRUN_SECONDS * 1e9);
+
+    /** A gap longer than this is the program being paused or not looping, not a slow loop. */
+    private static final long PAUSE_NANOS = 500_000_000L;
+
+    /**
+     * How the loop has been keeping time since the program started.
+     *
+     * @param loops     how many loops have begun
+     * @param averageMs the mean time from one loop's start to the next
+     * @param maxMs     the longest such time
+     * @param overruns  how many were longer than {@link #OVERRUN_SECONDS}
+     */
+    public record LoopStats(long loops, double averageMs, double maxMs, long overruns) {}
+
+    private static long loopsBegun;
+    private static long periods;
+    private static long periodSumNanos;
+    private static long maxPeriodNanos;
+    private static long overruns;
+
     private static volatile LongSupplier clock = System::nanoTime;
     private static volatile long loop = NOT_RUNNING;
     private static volatile long beganNanos;
@@ -55,7 +79,22 @@ public final class CatalystCore {
      * {@code CatalystOpMode} already does.
      */
     public static void beginLoop() {
-        beganNanos = clock.getAsLong();
+        long now = clock.getAsLong();
+        if (loopsBegun > 0) {
+            long period = now - beganNanos;
+            if (period > 0 && period < PAUSE_NANOS) {
+                periods++;
+                periodSumNanos += period;
+                if (period > maxPeriodNanos) {
+                    maxPeriodNanos = period;
+                }
+                if (period > OVERRUN_NANOS) {
+                    overruns++;
+                }
+            }
+        }
+        loopsBegun++;
+        beganNanos = now;
         long next = loop + 1;
         loop = next < 0 ? 0 : next;
     }
@@ -73,6 +112,17 @@ public final class CatalystCore {
             return NOT_RUNNING;
         }
         return clock.getAsLong() - beganNanos > STALE_NANOS ? NOT_RUNNING : current;
+    }
+
+    /** How many loops have begun since the program started, running or not. */
+    public static long loopCount() {
+        return loopsBegun;
+    }
+
+    /** How the loop has been keeping time since the program started. */
+    public static LoopStats loopStats() {
+        double average = periods == 0 ? 0.0 : periodSumNanos / (double) periods / 1e6;
+        return new LoopStats(loopsBegun, average, maxPeriodNanos / 1e6, overruns);
     }
 
     /** True while {@link #currentLoop()} would answer a loop number. */
@@ -103,6 +153,11 @@ public final class CatalystCore {
     static void reset() {
         loop = NOT_RUNNING;
         beganNanos = 0;
+        loopsBegun = 0;
+        periods = 0;
+        periodSumNanos = 0;
+        maxPeriodNanos = 0;
+        overruns = 0;
         enabled = true;
         clock = System::nanoTime;
     }

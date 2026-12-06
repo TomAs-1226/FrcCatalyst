@@ -328,6 +328,10 @@ test {
             '--add-opens', 'java.base/java.lang=ALL-UNNAMED'
     testLogging { showStandardStreams = true }
 
+    // CatalystRunReport writes a file per run. Tests that start an opmode would otherwise leave
+    // them in the project directory.
+    systemProperty 'catalyst.runs.dir', layout.buildDirectory.dir('catalyst-runs').get().asFile.absolutePath
+
     dependsOn tasks.named('extractNativeLibs')
 
     def libs = nativeLibsDir.get().asFile.absolutePath

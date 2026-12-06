@@ -35,6 +35,9 @@ agent/build/
 Thumbs.db
 desktop.ini
 
+# Run reports written by a simulated or desktop run (CatalystRunReport).
+catalyst-runs/
+
 # WPILib
 /vendordeps/
 networktables.json

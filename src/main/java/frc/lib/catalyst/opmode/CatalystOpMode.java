@@ -60,6 +60,27 @@ public abstract class CatalystOpMode implements OpMode {
     private Scheduler scheduler;
     private boolean started;
 
+    // The steps of one loop, each guarded on its own: a throw from one is recorded by CatalystFaults
+    // and the steps after it still run. Held as fields so a loop allocates nothing for them.
+    private final Runnable schedulerStep = () -> scheduler().run();
+    private final Runnable statusStep = () -> SystemCoreStatus.getInstance().publish();
+    private final Runnable healthStep = () -> frc.lib.catalyst.util.HealthMonitor.getInstance().update();
+    private final Runnable periodicStep = this::onPeriodic;
+    private final Runnable disabledStep = this::onDisabledPeriodic;
+    private final Runnable reportStart = () -> frc.lib.catalyst.core.CatalystRunReport.opModeStarted(name());
+    private final Runnable reportEnd = () -> frc.lib.catalyst.core.CatalystRunReport.opModeEnded(name());
+    private static final frc.lib.catalyst.core.CatalystFaults.Unit REPORT_UNIT =
+            frc.lib.catalyst.core.CatalystFaults.unit("RunReport");
+    private frc.lib.catalyst.core.CatalystFaults.Unit periodicUnit;
+    private frc.lib.catalyst.core.CatalystFaults.Unit disabledUnit;
+
+    private static final frc.lib.catalyst.core.CatalystFaults.Unit SCHEDULER_UNIT =
+            frc.lib.catalyst.core.CatalystFaults.unit("Scheduler");
+    private static final frc.lib.catalyst.core.CatalystFaults.Unit STATUS_UNIT =
+            frc.lib.catalyst.core.CatalystFaults.unit("SystemCoreStatus");
+    private static final frc.lib.catalyst.core.CatalystFaults.Unit HEALTH_UNIT =
+            frc.lib.catalyst.core.CatalystFaults.unit("HealthMonitor");
+
     /** An OpMode driving the default scheduler, which is what robot code wants. */
     protected CatalystOpMode() {
         this(true);
@@ -172,6 +193,8 @@ public abstract class CatalystOpMode implements OpMode {
         started = true;
         CatalystLog.log("OpMode/Active", name());
         CatalystLog.log("OpMode/Running", true);
+        // The run report lists which opmodes ran and what failed during each.
+        REPORT_UNIT.run(reportStart);
         onStart();
     }
 
@@ -196,10 +219,17 @@ public abstract class CatalystOpMode implements OpMode {
         frc.lib.catalyst.core.CatalystCore.beginLoop();
         // The scheduler first, so a subclass reading mechanism state in onPeriodic sees the state
         // this loop produced rather than the previous loop's.
-        scheduler().run();
-        SystemCoreStatus.getInstance().publish();
-        frc.lib.catalyst.util.HealthMonitor.getInstance().update();
-        onPeriodic();
+        //
+        // Each step is guarded. A command that throws is already cut out by CatalystCommand; the
+        // guard on the scheduler is for what that cannot reach, such as a command a team wrote
+        // against WPILib directly.
+        SCHEDULER_UNIT.run(schedulerStep);
+        STATUS_UNIT.run(statusStep);
+        HEALTH_UNIT.run(healthStep);
+        if (periodicUnit == null) {
+            periodicUnit = frc.lib.catalyst.core.CatalystFaults.unit(name() + ".onPeriodic");
+        }
+        periodicUnit.run(periodicStep);
     }
 
     @Override
@@ -208,13 +238,16 @@ public abstract class CatalystOpMode implements OpMode {
         // business, and stopping the scheduler here would also stop the telemetry and the periodic
         // callbacks that a pit crew reads between matches.
         frc.lib.catalyst.core.CatalystCore.beginLoop();
-        scheduler().run();
-        SystemCoreStatus.getInstance().publish();
+        SCHEDULER_UNIT.run(schedulerStep);
+        STATUS_UNIT.run(statusStep);
         // Health matters more between matches than during them - a pit crew reads it to decide
         // whether the robot goes back out. See the note in HealthMonitor on why this is called from
         // here rather than from a scheduler periodic.
-        frc.lib.catalyst.util.HealthMonitor.getInstance().update();
-        onDisabledPeriodic();
+        HEALTH_UNIT.run(healthStep);
+        if (disabledUnit == null) {
+            disabledUnit = frc.lib.catalyst.core.CatalystFaults.unit(name() + ".onDisabledPeriodic");
+        }
+        disabledUnit.run(disabledStep);
     }
 
     @Override
@@ -232,6 +265,9 @@ public abstract class CatalystOpMode implements OpMode {
             // leftover auto command holding mechanisms is worse than the exception that caused it.
             releaseOwned();
             CatalystLog.log("OpMode/Running", false);
+            // Ending an opmode is when the run report is written: the robot is between modes or
+            // disabled, and a match that has just finished is the one somebody will ask about.
+            REPORT_UNIT.run(reportEnd);
         }
     }
 

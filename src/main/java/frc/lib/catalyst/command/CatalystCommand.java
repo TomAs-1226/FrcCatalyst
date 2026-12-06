@@ -57,7 +57,54 @@ public final class CatalystCommand implements Command {
 
     // --- Command contract ---------------------------------------------------
 
-    @Override public void run(Coroutine coroutine)  { inner.run(coroutine); }
+    /**
+     * Runs the wrapped command. If it throws, the failure is isolated: recorded with
+     * {@link frc.lib.catalyst.core.CatalystFaults}, and the whole command this one is part of is
+     * cancelled. Without that the exception leaves {@code Scheduler.run()}, which skips every
+     * command that had not run yet this loop and, uncaught, restarts the robot program.
+     */
+    @Override public void run(Coroutine coroutine) {
+        try {
+            inner.run(coroutine);
+        } catch (RuntimeException failure) {
+            if (!frc.lib.catalyst.core.CatalystFaults.isEnabled()) {
+                throw failure;
+            }
+            isolate(coroutine, failure);
+        }
+    }
+
+    /**
+     * Cancel the outermost command this one is running inside, so a sequence stops at the step that
+     * failed and every mechanism it held goes back to its default command. If the scheduler cannot
+     * be asked, the failure is let out as before rather than half-handled.
+     */
+    private static void isolate(Coroutine coroutine, RuntimeException failure) {
+        org.wpilib.command3.Scheduler scheduler;
+        Command root;
+        try {
+            scheduler = coroutine.scheduler();
+            root = scheduler.currentCommand();
+            if (root == null) {
+                throw failure;
+            }
+            for (int depth = 0; depth < 64; depth++) {
+                Command parent = scheduler.getParentOf(root);
+                if (parent == null) {
+                    break;
+                }
+                root = parent;
+            }
+        } catch (RuntimeException lookupFailed) {
+            throw failure;
+        }
+        frc.lib.catalyst.core.CatalystFaults.record("Command " + root.name(), failure);
+        try {
+            scheduler.cancel(root);
+        } catch (RuntimeException cancelFailed) {
+            throw failure;
+        }
+    }
     @Override public String name()                  { return nameOverride != null ? nameOverride : inner.name(); }
     @Override public Set<Mechanism> requirements()  { return inner.requirements(); }
     @Override public int priority()                 { return inner.priority(); }
@@ -129,7 +176,10 @@ public final class CatalystCommand implements Command {
      */
     public CatalystCommand untilTrue(BooleanSupplier condition) {
         return new CatalystCommand(
-                Command.race(this, Command.waitUntil(condition).named(name() + "/until"))
+                // The condition is wrapped so that it is guarded too: the scheduler runs it as a
+                // command of its own, and a throw from it would not pass through this one.
+                Command.race(this, CatalystCommand.of(
+                                Command.waitUntil(condition).named(name() + "/until")))
                         .named(name()),
                 null);
     }

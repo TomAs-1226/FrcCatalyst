@@ -201,9 +201,10 @@ public abstract class CatalystSubsystem implements Mechanism {
             body.run();
         } catch (RuntimeException | Error e) {
             // Reported, not swallowed. A subsystem quietly failing every loop is its own kind of
-            // undiagnosable, so this goes where a team already looks for faults.
-            DriverStationErrors.reportError(
-                    getName() + "." + which + " threw: " + e, e.getStackTrace());
+            // undiagnosable, so this goes where a team already looks for faults: the first time
+            // with its stack trace, then every few seconds with the count, because fifty stack
+            // traces a second from one dead sensor was a loop overrun of its own.
+            frc.lib.catalyst.core.CatalystFaults.record(getName() + "." + which, e);
         }
     }
 }
