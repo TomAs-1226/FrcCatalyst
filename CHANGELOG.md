@@ -5,6 +5,43 @@ All notable changes to FrcCatalyst are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — 2.5.0 — Pick and place
+
+Work in progress toward 2.5.0. Everything here is additive: no existing class, method or telemetry
+key changes. All three packages are pure logic with the clock and every measurement passed in, so
+they are exercised by unit tests with simulated joints and sensors; none of it has run on a robot.
+
+### Added
+
+- **Collision-free superstructure motion** (`placement.reach`). The order mechanisms move in used to
+  be written by hand per transition, and a forgotten edge was found by the robot. `ReachModel`
+  describes the mechanism in side view - sliding and rotating joints carrying bars and discs, the
+  boxes it must not touch, and the rectangle it must stay inside - and `ReachPlanner` searches the
+  joint space for a route. Between consecutive waypoints every grid cell in the box they span is
+  free, not just the straight line, because Catalyst mechanisms each run their own motion profile
+  and do not move in proportion. `ReachFollower` heads for the furthest waypoint that is safe from
+  where the joints actually are, so the arm is released the moment the elevator clears instead of
+  waiting at each corner, and `ReachRunner` binds it to position getters and replans when the
+  mechanism is knocked off its path. In the test that carries an arm past an intake, the closest
+  approach stays above the requested 2 cm margin at every simulated loop, in both directions, at
+  three elevator-to-arm speed ratios spanning 200:1.
+- **Scoring-target selection** (`placement.target`). `ScoringMap` holds the places a robot can score
+  (with a generator for ring-shaped structures) and `TargetOccupancy` which are filled, blocked or
+  reserved. `TargetSelector` chooses one by travel distance, heading change, direction of travel,
+  level and operator preference, and holds the choice: a different target replaces it only when it
+  has been better by a margin for a dwell time, or when the current one stops being legal.
+  `PlacementGate` answers "may I release now?" with separate along-approach and lateral tolerances
+  and names the first unmet condition; `ApproachPlanner` backs the robot off to a pre-align pose so
+  it does not scrape sideways along a scoring structure.
+- **Possession sensing and handoff** (`placement.possession`). `PieceSignal` wraps a beam break, a
+  distance sensor, a stall flag or the sensorless current-and-speed-dip signal, each with its own
+  debounce and an "unknown" state for a sensor that is stale or unhealthy. `PossessionCore` fuses
+  them into EMPTY / ACQUIRING / HELD / RELEASING / LOST. A sensorless signal can confirm a pickup
+  but cannot un-confirm one, because current falls once the piece is seated; a piece that vanishes
+  without a commanded release is latched as LOST and counted as a drop. `HandoffCore` sequences a
+  transfer between two mechanisms with per-phase timeouts, a bounded re-seat retry, and distinct
+  outcomes for timed out, jammed and lost. `PieceInventory` counts pieces across stations.
+
 ## [2.0.1] — 2026-11-19 — Ready for new teams
 
 A vetting pass before teams arrive in numbers: a fresh install from the published vendordep, the
