@@ -74,6 +74,9 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   read goes to the device exactly as before, and `CatalystCore.setEnabled(false)` forces that.
   Zeroing or setting an encoder discards the motor's snapshot. A program with its own main loop
   opts in with `CatalystCore.beginLoop()` at the top of it.
+  `SwerveSubsystem` reads the drivetrain state through it too: one Phoenix `getState()` a loop
+  where pose, heading, chassis velocity and the module arrays each made their own (eight to twelve
+  a loop by the same code reading). Resetting the pose discards the loop's copy.
 
 ### Changed
 
@@ -85,6 +88,16 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   a volatile read instead of a lock taken a few hundred times a loop. `NetworkTablesSink` looks its
   entry up without allocating. No telemetry key or published value changes; `HealthCheck.currentDetail()`
   on a check that is not firing now holds the last detail it had while its condition held.
+- **The state machine does a tenth of the work when it has nothing to do.** A tick while holding a
+  state allocated 1,449 bytes on a five-state, two-binding machine and now allocates 139, measured
+  by `StateMachineLoopCostTest`, which fails if it climbs back past 500. The list of legal targets
+  is for the dashboard only, yet computing it planned a route to every state on every tick; it is
+  now recomputed when the machine's state, phase, enabled, fault or confirmation changes and
+  otherwise at 10 Hz, so a guard that flips reaches the dashboard within a tenth of a second.
+  `request()` still evaluates its own target afresh, so no decision changes. Edge keys are built
+  once, the summary reuses the blocker already computed, and a binding's label is asked once per
+  goal instead of every tick. A user guard or interlock is therefore called less often by
+  telemetry than before.
 
 ### Fixed
 

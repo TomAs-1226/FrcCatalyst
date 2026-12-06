@@ -161,6 +161,13 @@ public final class StateMachineCore<S extends Enum<S>> {
     private long[] lastPubCounters = {-1, -1, -1, -1, -1};
 
     private static final double DETAIL_PERIOD_SECONDS = 0.2;
+    private static final double LEGAL_PERIOD_SECONDS = 0.1;
+    private double lastLegalSeconds = Double.NEGATIVE_INFINITY;
+    private S legalForState;
+    private Phase legalForPhase;
+    private boolean legalForEnabled;
+    private boolean legalForFaulted;
+    private boolean legalForConfirmed;
 
     // ------------------------------------------------------------------
 
@@ -365,6 +372,10 @@ public final class StateMachineCore<S extends Enum<S>> {
      * {@code "MOVING STOW->AIM stage 1/3 2.1/4.0s waiting elevator"}.
      */
     public String summary() {
+        return summary(blocker());
+    }
+
+    private String summary(String b) {
         StringBuilder sb = new StringBuilder();
         sb.append(phase);
         if (!stateConfirmed) sb.append('?');
@@ -378,7 +389,6 @@ public final class StateMachineCore<S extends Enum<S>> {
             }
             sb.append(String.format(" %.1f/%.1fs", elapsedSeconds(), timeoutSeconds()));
         }
-        String b = blocker();
         if (!b.isEmpty()) sb.append(' ').append(b);
         return sb.toString();
     }
@@ -1378,8 +1388,22 @@ public final class StateMachineCore<S extends Enum<S>> {
         return out;
     }
 
+    // "FROM->TO" for every pair, built on first use. The route planner asks for these for every edge
+    // it considers, and it used to concatenate a fresh one each time.
+    private String[][] edgeKeys;
+
     private String edgeKey(S from, S to) {
-        return from.name() + "->" + to.name();
+        String[][] keys = edgeKeys;
+        if (keys == null) {
+            keys = new String[constants.length][constants.length];
+            edgeKeys = keys;
+        }
+        String key = keys[from.ordinal()][to.ordinal()];
+        if (key == null) {
+            key = from.name() + "->" + to.name();
+            keys[from.ordinal()][to.ordinal()] = key;
+        }
+        return key;
     }
 
     // ------------------------------------------------------------------
@@ -1438,7 +1462,7 @@ public final class StateMachineCore<S extends Enum<S>> {
         }
 
         String blocker = blocker();
-        String summary = summary();
+        String summary = summary(blocker);
         boolean detailDue = now - lastDetailPublishSeconds >= DETAIL_PERIOD_SECONDS;
         if (!Objects.equals(blocker, lastPubBlocker) || !Objects.equals(summary, lastPubSummary) || detailDue) {
             String detail = detailDue ? blockerDetail() : (lastPubDetail == null ? "" : lastPubDetail);
@@ -1462,13 +1486,29 @@ public final class StateMachineCore<S extends Enum<S>> {
         // change, then call legalTargets() a second time to publish it - so every transition guard on
         // every state ran twice a loop, and a String was allocated each time to be thrown away
         // unchanged. On an eight-state machine that is the largest single cost in this method.
-        EnumSet<S> legal = legalTargets();
-        if (!legal.equals(lastPubLegal)) {
-            String[] names = new String[legal.size()];
-            int i = 0;
-            for (S s : legal) names[i++] = s.name();
-            telemetry.legalTargets(names);
-            lastPubLegal = legal;
+        //
+        // And not every loop. This list is for the dashboard only - request() evaluates its own
+        // target afresh - yet computing it plans a route to every state, which was most of what a
+        // tick with nothing to do cost. It is recomputed at once when the machine's own situation
+        // changes, and otherwise at 10 Hz, so a guard that flips shows up within a tenth of a second.
+        boolean situationChanged = current != legalForState || phase != legalForPhase
+                || enabled != legalForEnabled || faulted != legalForFaulted
+                || stateConfirmed != legalForConfirmed;
+        if (situationChanged || now - lastLegalSeconds >= LEGAL_PERIOD_SECONDS || now < lastLegalSeconds) {
+            legalForState = current;
+            legalForPhase = phase;
+            legalForEnabled = enabled;
+            legalForFaulted = faulted;
+            legalForConfirmed = stateConfirmed;
+            lastLegalSeconds = now;
+            EnumSet<S> legal = legalTargets();
+            if (!legal.equals(lastPubLegal)) {
+                String[] names = new String[legal.size()];
+                int i = 0;
+                for (S s : legal) names[i++] = s.name();
+                telemetry.legalTargets(names);
+                lastPubLegal = legal;
+            }
         }
 
         if (faulted != lastPubFaulted || !Objects.equals(faultReason, lastPubFaultReason)) {
@@ -1543,9 +1583,22 @@ public final class StateMachineCore<S extends Enum<S>> {
             return Objects.equals(goal, appliedGoal) ? now - appliedAtSeconds : 0.0;
         }
 
+        // Binding.label is contracted to be stable for a goal, so it is asked once per goal object
+        // rather than every tick; the bindings that ship format it with String.format.
+        private Object labelGoal;
+        private String labelText = "";
+
+        private String labelOf(Object goal) {
+            if (goal != labelGoal) {
+                labelText = safe(() -> binding.label(goal));
+                labelGoal = goal;
+            }
+            return labelText;
+        }
+
         BindingSample sample(double now, boolean gating) {
             Object goal = appliedGoal;
-            String label = goal == null ? "" : safe(() -> binding.label(goal));
+            String label = goal == null ? "" : labelOf(goal);
             String detail = goal == null ? "" : safe(() -> binding.detail(goal));
             String note = goal == null ? "" : safe(() -> binding.note(goal));
             double measured = safeD(binding::measured);
@@ -1559,7 +1612,7 @@ public final class StateMachineCore<S extends Enum<S>> {
 
         boolean sampleChanged(double now, boolean gating) {
             Object goal = appliedGoal;
-            String label = goal == null ? "" : safe(() -> binding.label(goal));
+            String label = goal == null ? "" : labelOf(goal);
             String note = goal == null ? "" : safe(() -> binding.note(goal));
             boolean at = goal != null && atGoal(goal, now);
             boolean changed = !label.equals(lastGoalLabel) || at != lastArrived || owned != lastOwned

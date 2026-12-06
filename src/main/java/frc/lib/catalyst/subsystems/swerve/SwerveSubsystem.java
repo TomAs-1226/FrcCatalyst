@@ -87,6 +87,32 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
 
 
     private final SwerveDrivetrain drivetrain;
+
+    // This loop's drivetrain state; see state().
+    private com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState loopState;
+    private long loopStateLoop;
+
+    /**
+     * The drivetrain state, fetched at most once per robot loop while {@link
+     * frc.lib.catalyst.core.CatalystCore} is running.
+     *
+     * <p>Phoenix's {@code getState()} is a native call that builds some thirty objects, and pose,
+     * heading, chassis velocity and the module arrays each used to make their own - eight to twelve
+     * a loop between this subsystem's telemetry, the drive command and vision. Reading it once also
+     * means everything in a loop works from one pose. Resetting the pose discards it, and when the
+     * kernel is not running every call goes to Phoenix as before.
+     */
+    private com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState state() {
+        long loop = frc.lib.catalyst.core.CatalystCore.currentLoop();
+        if (loop == frc.lib.catalyst.core.CatalystCore.NOT_RUNNING) {
+            return drivetrain.getState();
+        }
+        if (loopState == null || loop != loopStateLoop) {
+            loopState = drivetrain.getState();
+            loopStateLoop = loop;
+        }
+        return loopState;
+    }
     private final double maxSpeedMPS;
     private double maxAngularRate;
 
@@ -257,11 +283,12 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
     // --- Pose ---
 
     public Pose2d getPose() {
-        return drivetrain.getState().Pose;
+        return state().Pose;
     }
 
     public void resetPose(Pose2d pose) {
         drivetrain.resetPose(pose);
+        loopState = null; // the pose just changed under this loop's snapshot
         // A held heading is a number in the old frame. Kept across a reset it is a target the robot
         // is suddenly far from: a heading reset pressed while driving turned the robot by the whole
         // difference, at the full rate the stick allows. The hold takes a fresh lock on the next loop.
@@ -343,6 +370,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
         if (org.wpilib.framework.RobotBase.isSimulation() && simPose != null) {
             disableInternalSim();
             drivetrain.resetPose(simPose);
+            loopState = null; // the pose just changed under this loop's snapshot
         }
     }
 
@@ -381,7 +409,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
      * {@code robotRelativeSpeedsSupplier} expects).
      */
     public ChassisVelocities getChassisSpeeds() {
-        return drivetrain.getState().Velocity;
+        return state().Velocity;
     }
 
     /**
@@ -417,7 +445,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
      * @since 1.2.1
      */
     public SwerveModuleVelocity[] getModuleTargets() {
-        return drivetrain.getState().ModuleTargets;
+        return state().ModuleTargets;
     }
 
     /**
@@ -427,7 +455,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
      * @since 1.2.1
      */
     public SwerveModuleVelocity[] getModuleVelocities() {
-        return drivetrain.getState().ModuleVelocities;
+        return state().ModuleVelocities;
     }
 
     /**
@@ -1179,7 +1207,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
      * any custom odometry diagnostics.
      */
     public double[] getModuleDistances() {
-        var positions = drivetrain.getState().ModulePositions;
+        var positions = state().ModulePositions;
         double[] out = new double[positions.length];
         for (int i = 0; i < positions.length; i++) {
             out[i] = positions[i].distance;
@@ -1308,7 +1336,7 @@ public class SwerveSubsystem extends frc.lib.catalyst.command.CatalystSubsystem
         // Deprecated alias for the same reason as ModuleStates below. Remove after 2027.
         CatalystLog.log(SWERVE + "ChassisSpeeds", ChassisVelocities.struct, getChassisSpeeds());
 
-        var state = drivetrain.getState();
+        var state = state();
         if (state.ModuleVelocities != null) {
             CatalystLog.log(SWERVE + "ModuleVelocities", SwerveModuleVelocity.struct, state.ModuleVelocities);
 
