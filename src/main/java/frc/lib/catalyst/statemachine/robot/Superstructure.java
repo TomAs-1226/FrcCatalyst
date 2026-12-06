@@ -159,6 +159,9 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
     private final Class<S> stateType;
     private final List<Command> runners;
 
+    /** Reach groups whose joints are bound here; stepped once a loop, after the engine. */
+    private List<frc.lib.catalyst.statemachine.mech.ReachGroup> reachGroups = List.of();
+
     /** Mechanism is an interface in v3, so the name this used to pass to super() lives here. */
     private final String mechanismName;
 
@@ -195,6 +198,20 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
     public void periodic() {
         engine.setEnabled(org.wpilib.driverstation.RobotState.isEnabled());
         engine.step();
+        // Indexed, and update() does not throw: this runs inside the scheduler.
+        for (int i = 0; i < reachGroups.size(); i++) {
+            reachGroups.get(i).update();
+        }
+    }
+
+    /**
+     * The reach groups this superstructure steps: every
+     * {@link frc.lib.catalyst.statemachine.mech.ReachGroup} that had a joint bound in the builder.
+     *
+     * @since 2.5.0
+     */
+    public List<frc.lib.catalyst.statemachine.mech.ReachGroup> reachGroups() {
+        return reachGroups;
     }
 
     /** The underlying engine, for seeding, snapshots and anything not surfaced here. */
@@ -503,6 +520,7 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
         private final String name;
         private final StateMachineCore.Builder<S> core;
         private final Map<Handle<?>, Actuator<?>> actuators = new LinkedHashMap<>();
+        private final List<frc.lib.catalyst.statemachine.mech.ReachGroup> reachGroups = new ArrayList<>();
         private DoubleSupplier clock = Timer::getTimestamp;
         private String logPrefix;
         private String alertSubsystem;
@@ -521,6 +539,7 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
         public <G> Handle<G> bind(String key, Actuator<G> actuator) {
             Handle<G> h = core.bind(key, actuator);
             actuators.put(h, actuator);
+            noteReachGroup(actuator);
             return h;
         }
 
@@ -528,7 +547,17 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
         public <G> Handle<G> bindAdvisory(String key, Actuator<G> actuator) {
             Handle<G> h = core.bindAdvisory(key, actuator);
             actuators.put(h, actuator);
+            noteReachGroup(actuator);
             return h;
+        }
+
+        /** A joint of a reach group brings its group with it, so nothing has to register the group. */
+        private void noteReachGroup(Actuator<?> actuator) {
+            frc.lib.catalyst.statemachine.mech.ReachGroup group =
+                    frc.lib.catalyst.statemachine.mech.ReachGroup.of(actuator);
+            if (group != null && !reachGroups.contains(group)) {
+                reachGroups.add(group);
+            }
         }
 
         /**
@@ -660,6 +689,7 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
             StateMachineCore<S> engine = core.build();
             List<Command> runners = new ArrayList<>();
             Superstructure<S> superstructure = new Superstructure<>(name, engine, stateType, runners);
+            superstructure.reachGroups = List.copyOf(reachGroups);
 
             if (manageDefaults) {
                 for (Map.Entry<Handle<?>, Actuator<?>> e : actuators.entrySet()) {

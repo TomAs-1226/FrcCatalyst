@@ -46,6 +46,17 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   and ends when the move arrives or is refused; `moveToOrElse` runs a follow-up only if it arrived.
   `LinearMechanism.track(DoubleSupplier)` is new so an elevator can follow a computed setpoint the
   way `RotationalMechanism.track` already lets an arm.
+- **The reach planner inside `Superstructure`** (`statemachine.mech.ReachGroup`). A state still says
+  where the elevator and the arm end up; the group plans the way there and feeds each mechanism the
+  waypoint to chase, so the `edge(...).stage(...)` written only to keep the arm out of the chassis is
+  no longer needed. Bind the joints with `reach.linear("elevator", mech)` and
+  `reach.rotational("arm", mech)` in place of `Mechanisms.linear` and `Mechanisms.rotational`;
+  nothing else in the builder changes, and `Superstructure` steps the group by itself. A move the
+  planner refuses is not made: the joints hold where they are, the reason shows as the state
+  machine's blocker, and the plan is tried again every half second. It never falls back to the
+  straight line. A joint a driver has taken over is treated as an obstacle where it is, and the rest
+  plan again when it has moved. Arrival is still each mechanism's own measurement against the
+  state's goal. Tested with stand-in joints and a wall between them, not on a robot.
 - **`RollerMechanism.getVelocity()`**, the measured roller speed. `getSpeed()` is the voltage being
   applied, which does not drop when a piece loads the roller, so the sensorless pickup signal had
   nothing to read.
