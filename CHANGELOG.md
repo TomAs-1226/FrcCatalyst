@@ -49,6 +49,42 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 - **`RollerMechanism.getVelocity()`**, the measured roller speed. `getSpeed()` is the voltage being
   applied, which does not drop when a piece loads the roller, so the sensorless pickup signal had
   nothing to read.
+- **A robot bundle plugin** (`gradle/catalyst-bundle.gradle`). A robot program could only be built
+  and deployed through GradleRIO's deploy, which ties both to a laptop with the WPILib installer.
+  A robot project now applies the file with one `apply from:` line and gets `catalystBundle`, which
+  writes `build/catalyst-bundle/` (`robot.jar`, `deploy/`, `natives/` and a `bundle.json` listing the
+  SHA-256 of every file); `catalystPublish`, which force-pushes the bundle as one parentless commit to
+  `catalyst-bundle/<current branch>` through a throwaway index, so the working tree, index and current
+  branch are untouched; and `catalystInstallWorkflow`, which writes a GitHub Actions workflow that
+  builds the bundle on every push. Catalyst Code on the iPad fetches the bundle, verifies it and
+  deploys it, so a robot can be built anywhere Gradle runs. The plugin only builds and publishes;
+  nothing in the library talks to the robot. In `example/` the bundle is about 29 MB with 10 native
+  zips and 16 aarch64 libraries, and `robot.jar` had the same SHA-256 across a clean rebuild. The
+  path through GradleRIO's own `jar` and `systemcoreRelease` configuration has never been run,
+  because GradleRIO 2027 ships only in the WPILib installer.
+
+- **Catalyst Core, first piece: the loop kernel** (`frc.lib.catalyst.core.CatalystCore`). It knows
+  which robot loop is running, and `CatalystMotor` now reads through it: the first read of a motor
+  in a loop refreshes its six signals in one call and every later read in that loop answers from
+  the same snapshot. Reading the code put the old path at roughly 20 refreshes per motor per loop,
+  each a map lookup and a native call, with telemetry, health checks and the mechanism each
+  re-reading the same numbers; that figure is an estimate, not a measurement, and nothing here has
+  run on a robot. `CatalystOpMode` ticks the kernel before the scheduler. If nothing ticks it
+  within 50 ms - a robot program with its own loop, a stalled loop, code outside the loop - every
+  read goes to the device exactly as before, and `CatalystCore.setEnabled(false)` forces that.
+  Zeroing or setting an encoder discards the motor's snapshot. A program with its own main loop
+  opts in with `CatalystCore.beginLoop()` at the top of it.
+
+### Changed
+
+- **Less work in every loop.** Four per-loop costs found by reading the publish path, none of them
+  measured on a robot yet. A health check's detail text is now built only while its condition
+  holds; it used to be built every loop for every check, about 45 `String.format` calls a loop on a
+  twelve-motor robot describing motors with nothing wrong. A mechanism's log keys
+  (`<name>/<key>`) are built once instead of concatenated on every call. `CatalystLog.getSink()` is
+  a volatile read instead of a lock taken a few hundred times a loop. `NetworkTablesSink` looks its
+  entry up without allocating. No telemetry key or published value changes; `HealthCheck.currentDetail()`
+  on a check that is not firing now holds the last detail it had while its condition held.
 
 ### Fixed
 

@@ -37,6 +37,7 @@ public abstract class CatalystMechanism extends frc.lib.catalyst.command.Catalys
     protected final NetworkTable telemetryTable;
     /** Fully-qualified telemetry prefix used by {@link CatalystLog} calls. */
     protected final String logPrefix;
+    private final java.util.Map<String, String> fullKeys = new java.util.concurrent.ConcurrentHashMap<>();
 
     protected CatalystMechanism(String name) {
         this.name = name;
@@ -52,24 +53,38 @@ public abstract class CatalystMechanism extends frc.lib.catalyst.command.Catalys
         registerPeriodic();
     }
 
+    /**
+     * {@code logPrefix + "/" + key}, built once per key. Every mechanism logs the same twenty-odd
+     * keys every loop, and concatenating each one afresh was a few kilobytes of garbage a loop for
+     * strings that never change.
+     */
+    private String fullKey(String key) {
+        String full = fullKeys.get(key);
+        if (full == null) {
+            full = logPrefix + "/" + key;
+            fullKeys.put(key, full);
+        }
+        return full;
+    }
+
     /** Publish a {@code double} under this mechanism's prefix. */
     protected void log(String key, double value) {
-        CatalystLog.log(logPrefix + "/" + key, value);
+        CatalystLog.log(fullKey(key), value);
     }
 
     /** Publish a {@code boolean} under this mechanism's prefix. */
     protected void log(String key, boolean value) {
-        CatalystLog.log(logPrefix + "/" + key, value);
+        CatalystLog.log(fullKey(key), value);
     }
 
     /** Publish a {@code long} under this mechanism's prefix. */
     protected void log(String key, long value) {
-        CatalystLog.log(logPrefix + "/" + key, value);
+        CatalystLog.log(fullKey(key), value);
     }
 
     /** Publish a {@code String} under this mechanism's prefix. */
     protected void log(String key, String value) {
-        CatalystLog.log(logPrefix + "/" + key, value);
+        CatalystLog.log(fullKey(key), value);
     }
 
     /**
@@ -83,7 +98,7 @@ public abstract class CatalystMechanism extends frc.lib.catalyst.command.Catalys
 
     /** Set the mechanism's displayed state. */
     protected void setState(String state) {
-        CatalystLog.log(logPrefix + "/State", state);
+        CatalystLog.log(fullKey("State"), state);
     }
 
     /** Get the mechanism name. */

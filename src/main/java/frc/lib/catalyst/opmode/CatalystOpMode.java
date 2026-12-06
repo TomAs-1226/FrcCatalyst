@@ -192,6 +192,8 @@ public abstract class CatalystOpMode implements OpMode {
         if (!org.wpilib.driverstation.RobotState.isEnabled()) {
             return;
         }
+        // A new loop: the first read of each device from here on is fresh, the rest reuse it.
+        frc.lib.catalyst.core.CatalystCore.beginLoop();
         // The scheduler first, so a subclass reading mechanism state in onPeriodic sees the state
         // this loop produced rather than the previous loop's.
         scheduler().run();
@@ -205,6 +207,7 @@ public abstract class CatalystOpMode implements OpMode {
         // The scheduler still ticks while disabled. Commands that run in this window are v3's
         // business, and stopping the scheduler here would also stop the telemetry and the periodic
         // callbacks that a pit crew reads between matches.
+        frc.lib.catalyst.core.CatalystCore.beginLoop();
         scheduler().run();
         SystemCoreStatus.getInstance().publish();
         // Health matters more between matches than during them - a pit crew reads it to decide

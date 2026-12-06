@@ -251,6 +251,55 @@ operatorController.a().onTrue(elevator.goTo("HIGH"));
 operatorController.b().onTrue(elevator.goTo("STOW"));
 ```
 
+## Robot bundle
+
+`gradle/catalyst-bundle.gradle` is a Gradle script plugin that builds your robot program into a
+folder Catalyst Code on the iPad can fetch, verify and deploy. It does not need GradleRIO's deploy.
+Add one line to the robot project's `build.gradle`:
+
+```gradle
+apply from: 'https://raw.githubusercontent.com/TomAs-1226/FrcCatalyst/v2.5.0/gradle/catalyst-bundle.gradle'
+```
+
+Pin it to the Catalyst tag the project builds against. **2.5.0 is not released yet**, so until that
+tag exists this line resolves nowhere. Inside this repo, `example/` applies the file by path.
+
+It adds three tasks to the project that holds the robot's main class:
+
+| Task | What it does |
+|---|---|
+| `catalystBundle` | Writes `<project>/build/catalyst-bundle/`: `robot.jar`, `deploy/`, `natives/` and `bundle.json`. |
+| `catalystPublish` | Builds the bundle, then force-pushes it as a single parentless commit to the branch `catalyst-bundle/<current branch>` on `origin`. It uses a throwaway index, so the working tree, the index and the current branch are untouched. It refuses uncommitted changes unless you pass `-PcatalystAllowDirty`, and refuses a detached HEAD. The bundle names the commit it was built from, so push that source commit too. |
+| `catalystInstallWorkflow` | Writes `.github/workflows/catalyst-bundle.yml`, which builds the bundle on every push and uploads it as the artifact `catalyst-bundle`. It refuses to replace a file that differs unless you pass `-PcatalystOverwrite`. |
+
+Optional properties, in `gradle.properties` or as `-P` flags:
+
+| Property | Meaning |
+|---|---|
+| `catalystMainClass` | The robot's main class. Default `frc.robot.Main`. Only the project containing that source file gets the tasks. |
+| `catalystJvmArgs` | JVM arguments for the robot's run command, separated by spaces. |
+| `catalystTeam` | The team number. |
+| `catalystNatives` | `none` leaves `natives/` out. |
+| `catalystAllowDirty` | Lets `catalystPublish` publish a tree with uncommitted changes. |
+| `catalystOverwrite` | Lets `catalystInstallWorkflow` replace a workflow file that differs. |
+
+Catalyst Code fetches the bundle, checks the SHA-256 of every file against `bundle.json`, and
+deploys it. The plugin only builds and publishes; nothing in the library talks to the robot.
+
+The limits, plainly:
+
+- `natives/` holds WPILib's hal, wpimath, ntcore, wpinet, wpiutil, datalog, telemetry and tunables,
+  plus each vendordep's `jniDependencies` valid for `linuxsystemcore`. cscore and OpenCV are not
+  collected. A native coordinate that does not resolve fails the build rather than producing a bundle
+  that boots and then dies on the robot.
+- With GradleRIO applied, the plugin uses GradleRIO's own `jar` and `systemcoreRelease`
+  configuration instead. **That path has never been run**: GradleRIO 2027 ships only in the WPILib
+  installer.
+- `robot.jar` is reproducible: the same commit on the same JDK gives the same SHA-256.
+
+Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aarch64 libraries, and
+`robot.jar` had the same SHA-256 across a clean rebuild.
+
 ## Getting help
 
 - **A bug**: open a [GitHub Issue](https://github.com/TomAs-1226/FrcCatalyst/issues) and fill in the

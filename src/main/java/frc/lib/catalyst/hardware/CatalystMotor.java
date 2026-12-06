@@ -1,6 +1,7 @@
 package frc.lib.catalyst.hardware;
 
 import frc.lib.catalyst.command.CatalystCommand;
+import frc.lib.catalyst.core.CatalystCore;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
@@ -389,43 +390,84 @@ public class CatalystMotor {
     /** Set the motor's encoder position. */
     public void setEncoderPosition(double position) {
         motor.setPosition(position);
+        // The position just changed under this loop's snapshot; read it again rather than serve
+        // the old one to whatever asks next.
+        snapshotLoop = Long.MIN_VALUE;
     }
 
     /** Zero the motor's encoder. */
     public void zeroEncoder() {
         motor.setPosition(0);
+        snapshotLoop = Long.MIN_VALUE;
     }
 
     // --- Getters ---
 
+    // The six signals every part of the library reads, in the order read(int) indexes them.
+    private BaseStatusSignal[] loopSignals;
+    private long snapshotLoop = Long.MIN_VALUE;
+
+    /**
+     * One of this motor's signals, read at most once per robot loop.
+     *
+     * <p>While {@link CatalystCore} is being ticked, the first read in a loop refreshes all six
+     * signals in one call and the rest of the loop answers from that. Telemetry, the health checks
+     * and the mechanism's own logic used to refresh each signal separately, twenty-odd times per
+     * motor per loop. When the kernel is not running this is the same single refresh it always was.
+     */
+    private double read(int index) {
+        long loop = CatalystCore.currentLoop();
+        if (loop == CatalystCore.NOT_RUNNING) {
+            return switch (index) {
+                case 0 -> motor.getPosition().getValueAsDouble();
+                case 1 -> motor.getVelocity().getValueAsDouble();
+                case 2 -> motor.getMotorVoltage().getValueAsDouble();
+                case 3 -> motor.getStatorCurrent().getValueAsDouble();
+                case 4 -> motor.getSupplyCurrent().getValueAsDouble();
+                default -> motor.getDeviceTemp().getValueAsDouble();
+            };
+        }
+        if (loopSignals == null) {
+            loopSignals = new BaseStatusSignal[] {
+                motor.getPosition(false), motor.getVelocity(false), motor.getMotorVoltage(false),
+                motor.getStatorCurrent(false), motor.getSupplyCurrent(false), motor.getDeviceTemp(false)
+            };
+        }
+        if (loop != snapshotLoop) {
+            BaseStatusSignal.refreshAll(loopSignals);
+            snapshotLoop = loop;
+        }
+        return loopSignals[index].getValueAsDouble();
+    }
+
     /** Get mechanism position (after gear ratio). */
     public double getPosition() {
-        return motor.getPosition().getValueAsDouble();
+        return read(0);
     }
 
     /** Get mechanism velocity in rotations per second (after gear ratio). */
     public double getVelocity() {
-        return motor.getVelocity().getValueAsDouble();
+        return read(1);
     }
 
     /** Get applied motor voltage. */
     public double getAppliedVoltage() {
-        return motor.getMotorVoltage().getValueAsDouble();
+        return read(2);
     }
 
     /** Get stator current draw in amps. */
     public double getStatorCurrent() {
-        return motor.getStatorCurrent().getValueAsDouble();
+        return read(3);
     }
 
     /** Get supply current draw in amps. */
     public double getSupplyCurrent() {
-        return motor.getSupplyCurrent().getValueAsDouble();
+        return read(4);
     }
 
     /** Get motor temperature in Celsius. */
     public double getTemperature() {
-        return motor.getDeviceTemp().getValueAsDouble();
+        return read(5);
     }
 
     /** Get the underlying TalonFX for advanced configuration. */

@@ -87,7 +87,11 @@ public final class HealthCheck {
             // logs will surface it once they touch the mechanism.
             cond = false;
         }
-        if (detail != null) {
+        // The detail is only read while the condition holds or the check is still firing (which
+        // covers the tick it clears on). It used to be built every loop for every check, and on a
+        // twelve-motor robot that was some 45 String.format calls a loop describing motors that
+        // had nothing wrong with them.
+        if (detail != null && (cond || firing)) {
             try { lastDetail = detail.get(); }
             catch (Throwable t) { lastDetail = ""; }
         }

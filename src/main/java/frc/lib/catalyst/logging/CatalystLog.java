@@ -53,7 +53,7 @@ public final class CatalystLog {
      *
      * @since 1.2.0 (lazy)
      */
-    private static LogSink sink;
+    private static volatile LogSink sink;
     private static boolean loggingInputs = true;
     private CatalystLog() {}
 
@@ -81,9 +81,17 @@ public final class CatalystLog {
      * (see {@code build.gradle}). Nothing about the published key paths depends on which is
      * installed, and {@code setSink(...)} replaces it either way.
      */
-    public static synchronized LogSink getSink() {
-        if (sink == null) sink = new NetworkTablesSink();
-        return sink;
+    public static LogSink getSink() {
+        // Every log call comes through here, a few hundred times a loop, so the common case is one
+        // volatile read. The lock is only taken to build the default sink once.
+        LogSink current = sink;
+        if (current == null) {
+            synchronized (CatalystLog.class) {
+                if (sink == null) sink = new NetworkTablesSink();
+                current = sink;
+            }
+        }
+        return current;
     }
 
     /** Record a {@code double} under {@code key}. */

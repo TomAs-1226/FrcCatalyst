@@ -45,6 +45,11 @@ dependencies {
     implementation project(':')
 }
 
+// The robot bundle: `gradlew :example:catalystBundle` writes build/catalyst-bundle/, the folder
+// Catalyst Code on the iPad fetches and deploys. A robot project applies the same file by URL,
+// pinned to the Catalyst tag it builds against; the README section "Robot bundle" has the line.
+apply from: "$rootDir/gradle/catalyst-bundle.gradle"
+
 // ---------------------------------------------------------------------------
 // Deploy configuration, for when GradleRIO 2027 is available
 //

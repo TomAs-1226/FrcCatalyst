@@ -45,7 +45,14 @@ public final class NetworkTablesSink implements LogSink {
         // Cache lookups — getEntry() on a hot path is fine but caching avoids
         // string parsing each loop and is consistent with how AK's own NT
         // publisher behaves.
-        return entryCache.computeIfAbsent(key, root::getEntry);
+        // A plain get first: computeIfAbsent with a bound method reference allocates one on every
+        // call, and this runs for every value logged in every loop.
+        NetworkTableEntry cached = entryCache.get(key);
+        if (cached == null) {
+            cached = root.getEntry(key);
+            entryCache.put(key, cached);
+        }
+        return cached;
     }
 
     @Override public void log(String key, double value)     { entry(key).setDouble(value); }

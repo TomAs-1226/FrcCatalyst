@@ -1,0 +1,392 @@
+// Catalyst robot bundle: the Gradle plugin a robot project applies with one line.
+//
+//   apply from: 'https://raw.githubusercontent.com/TomAs-1226/FrcCatalyst/<tag>/gradle/catalyst-bundle.gradle'
+//
+// It adds three tasks to the project that holds the robot's main class:
+//
+//   catalystBundle           builds <project>/build/catalyst-bundle/, the folder Catalyst Code on
+//                            the iPad fetches, verifies and deploys
+//   catalystPublish          builds it, then force-pushes it as one commit to the branch
+//                            catalyst-bundle/<current branch>, without touching the working tree,
+//                            the index or the current branch
+//   catalystInstallWorkflow  writes .github/workflows/catalyst-bundle.yml, which builds the bundle
+//                            on every push and uploads it as the "catalyst-bundle" artifact
+//
+// The bundle:
+//   robot.jar     the program and every runtime dependency in one jar, Main-Class set
+//   deploy/       a copy of src/main/deploy
+//   natives/      the Systemcore shared libraries, flat
+//   bundle.json   what was built, from which commit, and the SHA-256 of every file
+//
+// Optional Gradle properties (gradle.properties or -P):
+//   catalystMainClass    default frc.robot.Main
+//   catalystJvmArgs      JVM arguments for the robot's run command, separated by spaces
+//   catalystTeam         the team number
+//   catalystNatives      "none" leaves natives/ out
+//   catalystAllowDirty   lets catalystPublish publish a tree with uncommitted changes
+//   catalystOverwrite    lets catalystInstallWorkflow replace a workflow file that differs
+//
+// The archive is reproducible: the same commit on the same JDK gives the same robot.jar hash.
+//
+// This file only builds and publishes. Nothing here talks to the robot; deploying is Catalyst
+// Code's job. The folder layout, the file names and bundle.json's fields are a format the app
+// reads - change them there first, never here alone.
+
+import java.security.MessageDigest
+
+def sha256 = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    file.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        int read
+        while ((read = stream.read(buffer)) > 0) digest.update(buffer, 0, read)
+    }
+    digest.digest().encodeHex().toString()
+}
+
+// Runs git and answers its output, or null when git is missing or the command failed.
+def git = { File dir, String... args ->
+    try {
+        def process = new ProcessBuilder(['git'] + args.toList()).directory(dir).redirectErrorStream(true).start()
+        def text = process.inputStream.text.trim()
+        return process.waitFor() == 0 ? text : null
+    } catch (IOException ignored) {
+        return null
+    }
+}
+
+// Runs git where a failure has to stop the build, with extra environment when asked.
+def gitOrFail = { File dir, Map<String, String> env, List<String> args ->
+    def builder = new ProcessBuilder(['git'] + args).directory(dir).redirectErrorStream(true)
+    builder.environment().putAll(env)
+    def process
+    try {
+        process = builder.start()
+    } catch (IOException e) {
+        throw new GradleException("Could not run git: ${e.message}")
+    }
+    def text = process.inputStream.text.trim()
+    if (process.waitFor() != 0) {
+        throw new GradleException("git ${args.join(' ')} failed:\n${text}")
+    }
+    text
+}
+
+def workflowText = { String javaVersion ->
+    """\
+# Catalyst bundle.
+#
+# Builds this robot project with its own Gradle on every push and uploads the result as the
+# "catalyst-bundle" artifact. Catalyst Code on the iPad fetches the newest successful one for
+# the branch it has open, checks every file against bundle.json, and keeps it for deploy.
+#
+# Written by `./gradlew catalystInstallWorkflow`, from FrcCatalyst's gradle/catalyst-bundle.gradle.
+name: Catalyst bundle
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalyst-bundle-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # The Java version this project compiled for when the workflow was written.
+          java-version: '${javaVersion}'
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: catalyst-bundle-gradle-\${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'vendordeps/*.json') }}
+          restore-keys: catalyst-bundle-gradle-
+
+      - name: Build the bundle
+        run: ./gradlew --no-daemon catalystBundle
+
+      # The artifact's root must be the bundle itself, and there must be exactly one.
+      - name: Collect the bundle
+        run: |
+          set -euo pipefail
+          mapfile -t found < <(find . -type f -path '*/build/catalyst-bundle/bundle.json' -not -path './.git/*')
+          if [ "\${#found[@]}" -ne 1 ]; then
+            echo "Expected one bundle, found \${#found[@]}: \${found[*]:-none}." >&2
+            echo "Set catalystMainClass in gradle.properties if the robot's main class is not frc.robot.Main." >&2
+            exit 1
+          fi
+          cp -R "\$(dirname "\${found[0]}")" "\$RUNNER_TEMP/catalyst-bundle"
+          cat "\$RUNNER_TEMP/catalyst-bundle/bundle.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalyst-bundle
+          path: \${{ runner.temp }}/catalyst-bundle
+          if-no-files-found: error
+          # robot.jar is already compressed; storing it keeps the iPad's unpacking quick.
+          compression-level: 0
+          retention-days: 14
+"""
+}
+
+def register = {
+    // Catalyst Code can also add these tasks from outside with an init script, which is how a
+    // project that has not applied this file gets a bundle. When both are present the init script
+    // has already registered them, and registering again would fail the build.
+    if (project.tasks.findByName('catalystBundle') != null) {
+        logger.info('catalystBundle is already registered (an init script got there first); leaving it.')
+        return
+    }
+
+    String mainClass = project.findProperty('catalystMainClass') ?: 'frc.robot.Main'
+    String mainSource = mainClass.replace('.', '/') + '.java'
+    boolean hasMain = project.sourceSets.main.java.srcDirs.any { new File(it, mainSource).isFile() }
+    if (!hasMain) {
+        logger.warn("Catalyst bundle: ${project.path} has no ${mainSource}, so it gets no catalystBundle task. " +
+                "Set catalystMainClass in gradle.properties if the robot's main class is not frc.robot.Main.")
+        return
+    }
+
+    def bundleDir = project.layout.buildDirectory.dir('catalyst-bundle')
+    def stagingDir = project.layout.buildDirectory.dir('catalyst-bundle-staging')
+
+    // A GradleRIO project's own `jar` is already the robot jar (dependencies inside,
+    // Main-Class set). Any other Java project gets one assembled the same way.
+    def ownJar = project.tasks.named('jar').get()
+    boolean ownJarIsRobotJar = ownJar.manifest.attributes.containsKey('Main-Class')
+
+    def robotJar = ownJarIsRobotJar ? project.tasks.named('jar') : project.tasks.register('catalystRobotJar', Jar) {
+        description = 'The robot program and its runtime dependencies in one jar.'
+        archiveFileName = 'robot.jar'
+        destinationDirectory = stagingDir
+        manifest { attributes 'Main-Class': mainClass }
+        from project.sourceSets.main.output
+        dependsOn project.configurations.runtimeClasspath
+        from {
+            project.configurations.runtimeClasspath.findAll { it.name.endsWith('.jar') }.collect { project.zipTree(it) }
+        }
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.EC', 'module-info.class'
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        // The same commit has to give the same bytes, or the app cannot tell a rebuild from a change.
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+
+    // Native libraries for the Systemcore, the ones GradleRIO would send (its
+    // `systemcoreRelease` configuration): WPILib's JNI zips and each vendordep's
+    // `jniDependencies` valid for linuxsystemcore. With GradleRIO applied, its own
+    // configuration is used as it stands. -PcatalystNatives=none leaves them out.
+    String nativePlatform = 'linuxsystemcore'
+    boolean wantNatives = (project.findProperty('catalystNatives') ?: '') != 'none'
+    def nativeCoordinates = project.provider {
+        def coordinates = [] as LinkedHashSet
+        if (!wantNatives || project.configurations.findByName('systemcoreRelease') != null) return coordinates
+        def modules = project.configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts*.moduleVersion*.id
+        String wpilib = modules.find { it.group == 'org.wpilib.hal' && it.name == 'hal-java' }?.version ?:
+            modules.find { it.group == 'org.wpilib.wpilibj' && it.name == 'wpilibj-java' }?.version
+        if (wpilib != null) {
+            // GradleRIO's list (WPIJavaDepsExtension.getWpilibJniInternal) for a Systemcore.
+            ['hal', 'wpimath', 'ntcore', 'wpinet', 'wpiutil', 'datalog', 'telemetry', 'tunables'].each {
+                coordinates << "org.wpilib.${it}:${it}-cpp:${wpilib}:${nativePlatform}@zip".toString()
+            }
+        }
+        File vendordeps = project.file('vendordeps')
+        if (vendordeps.isDirectory()) {
+            vendordeps.listFiles().findAll { it.name.endsWith('.json') }.sort { it.name }.each { file ->
+                def json = new groovy.json.JsonSlurper().parse(file)
+                (json.jniDependencies ?: []).each { dep ->
+                    if (!(dep.validPlatforms ?: []).contains(nativePlatform)) return
+                    String version = dep.version == 'wpilib' ? wpilib : dep.version
+                    if (version == null) throw new GradleException("${file.name}: ${dep.artifactId} wants WPILib's version, and WPILib is not on the classpath.")
+                    coordinates << "${dep.groupId}:${dep.artifactId}:${version}:${nativePlatform}@zip".toString()
+                }
+            }
+        }
+        coordinates
+    }
+    def nativeZips = project.provider {
+        def gradleRio = project.configurations.findByName('systemcoreRelease')
+        if (!wantNatives) return project.files()
+        if (gradleRio != null) return gradleRio
+        def wanted = nativeCoordinates.get()
+        if (wanted.isEmpty()) return project.files()
+        // Not lenient on purpose: a coordinate that does not resolve fails the build, because a
+        // bundle missing one native library boots and then dies on the robot.
+        def configuration = project.configurations.detachedConfiguration(*wanted.collect { project.dependencies.create(it) })
+        configuration.transitive = false
+        configuration
+    }
+
+    def bundle = project.tasks.register('catalystBundle') {
+        group = 'catalyst'
+        description = 'Builds the robot bundle Catalyst Code deploys from the iPad.'
+        dependsOn robotJar
+        outputs.dir(bundleDir)
+        outputs.upToDateWhen { false }
+        doLast {
+            File out = bundleDir.get().asFile
+            project.delete(out)
+            out.mkdirs()
+            project.copy {
+                from robotJar.get().archiveFile
+                into out
+                rename { 'robot.jar' }
+            }
+            File deployDir = project.file('src/main/deploy')
+            if (deployDir.isDirectory()) {
+                project.copy {
+                    from deployDir
+                    into new File(out, 'deploy')
+                }
+            }
+
+            // Flat, as GradleRIO deploys them: every shared library in the zips, no debug files.
+            def zips = nativeZips.get().files.sort { it.name }
+            if (!zips.isEmpty()) {
+                project.copy {
+                    zips.each { zip -> from(project.zipTree(zip)) { include '**/*.so', '**/*.so.*'; exclude '**/*.debug' } }
+                    into new File(out, 'natives')
+                    eachFile { it.path = it.name }
+                    includeEmptyDirs = false
+                    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+                }
+            }
+
+            def files = []
+            out.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+                files << [
+                    path  : out.toPath().relativize(file.toPath()).toString().replace(File.separator, '/'),
+                    size  : file.length(),
+                    sha256: sha256(file),
+                ]
+            }
+            files.sort { it.path }
+
+            String commit = System.getenv('GITHUB_SHA') ?: git(project.rootDir, 'rev-parse', 'HEAD')
+            String status = git(project.rootDir, 'status', '--porcelain')
+            String branch = System.getenv('GITHUB_HEAD_REF') ?: System.getenv('GITHUB_REF_NAME') ?: git(project.rootDir, 'rev-parse', '--abbrev-ref', 'HEAD')
+            String jvmArgs = project.findProperty('catalystJvmArgs') ?: ''
+            String team = project.findProperty('catalystTeam')
+
+            def manifest = [
+                schema    : 1,
+                project   : project.rootProject.name + (project == project.rootProject ? '' : project.path),
+                mainClass : mainClass,
+                jvmArgs   : jvmArgs.tokenize(' '),
+                team      : team?.isInteger() ? team.toInteger() : null,
+                commit    : commit,
+                // null when git could not say; never guessed.
+                dirty     : status == null ? null : !status.isEmpty(),
+                branch    : branch,
+                builtAt   : java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString(),
+                builder   : System.getenv('GITHUB_ACTIONS') ? 'github-actions' : (System.getenv('CLAUDE_CODE_REMOTE') ? 'claude-cloud' : 'computer'),
+                java      : System.getProperty('java.version'),
+                gradle    : project.gradle.gradleVersion,
+                // Where the files under natives/ came from: the zips, by file name.
+                natives   : zips.collect { it.name },
+                files     : files,
+            ]
+            new File(out, 'bundle.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + '\n', 'UTF-8')
+            logger.lifecycle("Catalyst bundle: ${out}")
+            files.each { logger.lifecycle("  ${it.sha256}  ${it.path}") }
+        }
+    }
+
+    // The fast path: no waiting for GitHub Actions. The bundle becomes one commit that replaces
+    // the last one on catalyst-bundle/<branch>, with the bundle's files at the root of its tree.
+    boolean allowDirty = project.hasProperty('catalystAllowDirty')
+    def refusal = {
+        String branch = git(project.rootDir, 'rev-parse', '--abbrev-ref', 'HEAD')
+        if (branch == null) {
+            return 'This is not a git repository, or git is not installed: there is nowhere to publish the bundle.'
+        }
+        if (branch == 'HEAD') {
+            return 'Not on a branch: check one out so the bundle has a name to be published under.'
+        }
+        String status = git(project.rootDir, 'status', '--porcelain')
+        if (status != null && !status.isEmpty() && !allowDirty) {
+            return 'There are uncommitted changes. Commit them, or pass -PcatalystAllowDirty to publish a bundle marked dirty.'
+        }
+        null
+    }
+    // Refused before anything is built, not after a minute of compiling.
+    project.gradle.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.project == project && it.name == 'catalystPublish' }) {
+            String why = refusal()
+            if (why != null) throw new GradleException(why)
+        }
+    }
+    project.tasks.register('catalystPublish') {
+        group = 'catalyst'
+        description = 'Builds the robot bundle and force-pushes it to the branch catalyst-bundle/<current branch>.'
+        dependsOn bundle
+        doLast {
+            String why = refusal()
+            if (why != null) throw new GradleException(why)
+            File out = bundleDir.get().asFile
+            File root = new File(gitOrFail(project.rootDir, [:], ['rev-parse', '--show-toplevel']))
+            String gitDir = gitOrFail(root, [:], ['rev-parse', '--absolute-git-dir'])
+            String branch = gitOrFail(root, [:], ['rev-parse', '--abbrev-ref', 'HEAD'])
+            String sourceCommit = gitOrFail(root, [:], ['rev-parse', 'HEAD'])
+
+            // One commit holding only the bundle, made with a throwaway index so nothing here changes.
+            File index = File.createTempFile('catalyst-bundle', '.index')
+            index.delete()
+            try {
+                def env = [GIT_INDEX_FILE: index.absolutePath]
+                gitOrFail(out, env, ["--git-dir=${gitDir}".toString(), "--work-tree=${out.absolutePath}".toString(), 'add', '-A', '-f', '.'])
+                String tree = gitOrFail(root, env, ['write-tree'])
+                String name = System.getenv('GIT_AUTHOR_NAME') ?: 'Catalyst bundle'
+                String email = System.getenv('GIT_AUTHOR_EMAIL') ?: 'catalyst-bundle@users.noreply.github.com'
+                String commit = gitOrFail(root, [:], ['-c', "user.name=${name}".toString(), '-c', "user.email=${email}".toString(),
+                        'commit-tree', tree, '-m', "Robot bundle for ${branch} at ${sourceCommit.take(12)}".toString()])
+                String target = "refs/heads/catalyst-bundle/${branch}"
+                gitOrFail(root, [:], ['push', '--force', 'origin', "${commit}:${target}".toString()])
+                logger.lifecycle("Published to catalyst-bundle/${branch} (bundle commit ${commit.take(12)}, built from ${sourceCommit.take(12)}).")
+                logger.lifecycle('The bundle says which commit it was built from. Push that commit too, or nobody can see what is running on the robot.')
+                logger.lifecycle('On the iPad: Robot pane, Fast fetch.')
+            } finally {
+                index.delete()
+            }
+        }
+    }
+
+    project.tasks.register('catalystInstallWorkflow') {
+        group = 'catalyst'
+        description = 'Writes .github/workflows/catalyst-bundle.yml, which builds the bundle on every push.'
+        doLast {
+            String top = git(project.rootDir, 'rev-parse', '--show-toplevel')
+            File root = top == null ? project.rootDir : new File(top)
+            File file = new File(root, '.github/workflows/catalyst-bundle.yml')
+            String text = workflowText(project.java.targetCompatibility.majorVersion)
+            if (file.isFile() && file.getText('UTF-8') != text && !project.hasProperty('catalystOverwrite')) {
+                throw new GradleException("${file} already exists and differs. Pass -PcatalystOverwrite to replace it.")
+            }
+            file.parentFile.mkdirs()
+            file.setText(text, 'UTF-8')
+            logger.lifecycle("Wrote ${file}. Commit and push it; the bundle is built on every push from then on.")
+        }
+    }
+}
+
+plugins.withId('java') {
+    if (project.state.executed) {
+        register()
+    } else {
+        // After evaluation, so the project's own `jar` manifest and properties are settled.
+        project.afterEvaluate { register() }
+    }
+}
