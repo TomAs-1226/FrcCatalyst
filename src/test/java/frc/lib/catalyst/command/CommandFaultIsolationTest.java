@@ -3,14 +3,12 @@ package frc.lib.catalyst.command;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import frc.lib.catalyst.core.CatalystFaults;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.wpilib.command3.Command;
@@ -46,14 +44,8 @@ class CommandFaultIsolationTest {
     @BeforeEach
     void setUp() {
         scheduler = Scheduler.createIndependentScheduler();
-        CatalystFaults.setEnabled(true);
         driveTicks.set(0);
         ledTicks.set(0);
-    }
-
-    @AfterEach
-    void restore() {
-        CatalystFaults.setEnabled(true);
     }
 
     /** A command that throws on its {@code onLoop}-th loop. */
@@ -131,6 +123,48 @@ class CommandFaultIsolationTest {
     }
 
     @Test
+    void aGroupWhoseFirstMemberFailsAtOnceStartsNoneOfTheRest() {
+        // A forked child runs its first loop on top of its parent. Cancelling the group from
+        // there used to leave the parent's body running: it started the remaining members, and
+        // nothing ever cancelled them.
+        Mech claw = new Mech("claw");
+        AtomicInteger clawTicks = new AtomicInteger();
+        List<Boolean> ends = new ArrayList<>();
+        Command root = Commands.parallel(
+                throwsOn(1, "liftH"),
+                Commands.run(clawTicks::incrementAndGet, claw).withName("clawH"))
+                .withName("stowH").finallyDo(ends::add);
+        scheduleBystanders();
+        scheduler.schedule(root);
+
+        assertDoesNotThrow(() -> run(6));
+
+        assertEquals(0, clawTicks.get(), "the claw command was started after the lift had failed");
+        assertTrue(scheduler.getRunningCommandsFor(claw).isEmpty(), "and was left holding the claw");
+        assertFalse(scheduler.isScheduledOrRunning(root));
+        assertEquals(1, CatalystFaults.of("Command stowH").count());
+        assertEquals(List.of(true), ends, "cleanup ran once, as an interruption");
+        assertEquals(6, driveTicks.get(), "nothing else missed a loop");
+    }
+
+    @Test
+    void aStepThatFailsOnItsFirstLoopStopsTheSequenceToo() {
+        List<String> ran = new ArrayList<>();
+        Command root = Commands.sequence(
+                Commands.runOnce(() -> ran.add("open")).withName("open"),
+                throwsOn(1, "extendI"),
+                Commands.runOnce(() -> ran.add("score")).withName("score"))
+                .withName("scoreI");
+        scheduler.schedule(root);
+
+        assertDoesNotThrow(() -> run(6));
+
+        assertEquals(List.of("open"), ran);
+        assertFalse(scheduler.isScheduledOrRunning(root));
+        assertEquals(1, CatalystFaults.of("Command scoreI").count());
+    }
+
+    @Test
     void theMechanismGoesBackToItsDefaultCommand() {
         Mech arm = new Mech("arm");
         AtomicInteger holdTicks = new AtomicInteger();
@@ -191,12 +225,4 @@ class CommandFaultIsolationTest {
         assertEquals(0, CatalystFaults.of("Command plainG").count());
     }
 
-    @Test
-    void switchedOffTheExceptionComesOutOfTheSchedulerAsItUsedTo() {
-        CatalystFaults.setEnabled(false);
-        scheduler.schedule(throwsOn(2, "intakeH"));
-
-        assertThrows(IllegalStateException.class, () -> run(5));
-        assertEquals(0, CatalystFaults.of("Command intakeH").count());
-    }
 }

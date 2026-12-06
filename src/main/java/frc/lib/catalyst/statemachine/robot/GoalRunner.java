@@ -241,7 +241,11 @@ public final class GoalRunner<S extends Enum<S>, G> implements Command {
             report(pursue ? "pursueCommand" : "holdCommand", ex);
             return null;
         }
-        if (built != null) cache.put(goal, built);
+        if (built == null) return null;
+        // A binding may hand back a raw WPILib command. Guarded, a throw from it is isolated
+        // instead of leaving the scheduler; a Catalyst command comes back as it is.
+        built = frc.lib.catalyst.command.CatalystCommand.of(built);
+        cache.put(goal, built);
         return built;
     }
 

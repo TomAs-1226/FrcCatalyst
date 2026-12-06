@@ -104,11 +104,12 @@ public final class Commands {
 
     /** Run the given commands one after another. */
     public static CatalystCommand sequence(Command... commands) {
-        return CatalystCommand.of(Command.sequence(commands).named("Sequence"));
+        return CatalystCommand.of(Command.sequence(CatalystCommand.adopt(commands)).named("Sequence"));
     }
 
     /** Run the given commands one after another, restarting from the top forever. */
-    public static CatalystCommand repeatingSequence(Command... commands) {
+    public static CatalystCommand repeatingSequence(Command... given) {
+        Command[] commands = CatalystCommand.adopt(given);
         return of("RepeatingSequence", coroutine -> {
             while (true) {
                 for (Command command : commands) {
@@ -121,22 +122,24 @@ public final class Commands {
 
     /** Run the given commands at the same time, finishing when all of them are done. */
     public static CatalystCommand parallel(Command... commands) {
-        return CatalystCommand.of(Command.parallel(commands).named("Parallel"));
+        return CatalystCommand.of(Command.parallel(CatalystCommand.adopt(commands)).named("Parallel"));
     }
 
     /** Run the given commands at the same time, finishing as soon as any one is done. */
     public static CatalystCommand race(Command... commands) {
-        return CatalystCommand.of(Command.race(commands).named("Race"));
+        return CatalystCommand.of(Command.race(CatalystCommand.adopt(commands)).named("Race"));
     }
 
     /**
      * Choose between two commands when the command actually starts, not when it is constructed.
      *
-     * @param onTrue    run when {@code selector} is true at start
-     * @param onFalse   run when {@code selector} is false at start
+     * @param whenTrue  run when {@code selector} is true at start
+     * @param whenFalse run when {@code selector} is false at start
      * @param selector  evaluated once, at start
      */
-    public static CatalystCommand either(Command onTrue, Command onFalse, BooleanSupplier selector) {
+    public static CatalystCommand either(Command whenTrue, Command whenFalse, BooleanSupplier selector) {
+        Command onTrue = CatalystCommand.adopt(whenTrue);
+        Command onFalse = CatalystCommand.adopt(whenFalse);
         // Both branches' requirements, because the selector is not read until start and either
         // branch may be the one that runs. Reserving both is the conservative answer and the only
         // correct one at schedule time.
@@ -182,7 +185,7 @@ public final class Commands {
      * @param requirements mechanisms the produced command will control
      */
     public static CatalystCommand defer(Supplier<Command> supplier, Mechanism... requirements) {
-        return of("Defer", coroutine -> coroutine.await(supplier.get()), requirements);
+        return of("Defer", coroutine -> coroutine.await(CatalystCommand.adopt(supplier.get())), requirements);
     }
 
     // --- Set-valued requirement overloads ------------------------------------

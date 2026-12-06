@@ -98,10 +98,39 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   guards each step of its loop separately (the scheduler, status, health, and your `onPeriodic`),
   so a throw from one does not skip the others. Every failure is counted per unit and readable
   through `CatalystFaults.faults()` and `total()`, and under `Catalyst/Core/Faults/` in telemetry.
-  `CatalystFaults.guard("Vision", vision::update)` isolates code of your own.
-  `CatalystFaults.setEnabled(false)` lets exceptions out as before, for debugging at a desk. Only
-  `RuntimeException` is isolated; an `Error` still propagates. Tested against the real scheduler
-  on a desktop, not on a robot.
+  `CatalystFaults.guard("Vision", vision::update)` isolates code of your own. An opmode's
+  `onStart` and `onEnd` are guarded as well: a setup that threw used to restart the program into
+  the same opmode, which threw again. The driver board's periodic was not guarded at all, and an
+  exception escaping a scheduler periodic leaves the scheduler throwing on every later loop.
+  Isolated: every `RuntimeException`, a `StackOverflowError` and a `LinkageError` (a class missing
+  on a path nobody ran before the match). Not isolated: an `AssertionError`, so a failed assertion
+  still fails its test, and the JVM's own failures such as running out of memory. A background
+  thread that dies of an uncaught exception is recorded as a bug. Tested against the real
+  scheduler on a desktop, not on a robot.
+- **Alarm on fault, for testing.** There is no switch that makes the library crash on purpose.
+  What a test session needs is for a fault to be impossible to overlook:
+  `CatalystFaults.alarmOnFault(true)`, or `-Dcatalyst.alarmOnFault=true`. With it on, the first
+  fault raises an alarm that stays raised: a Driver Station error naming every bug so far, every
+  5 seconds, and `Catalyst/Core/Faults/Alarm` true, until `clearAlarm()`. The robot keeps running
+  exactly as it does with the alarm off. `CatalystFaults.onFault(bug -> ...)` runs your own code
+  the first time each bug appears, for lights or a rumble.
+- **Commands that are not Catalyst's are guarded too.** A command written against WPILib
+  directly, or scheduled by another library, has nothing around it to isolate a throw. Two things
+  now do. Every Catalyst factory and decorator that is handed a command (`sequence`, `parallel`,
+  `race`, `either`, `defer`, `repeatingSequence`, `then`, `together`, `racing`, and the state
+  machine's pursue and hold commands) wraps it, so inside a Catalyst group a raw command fails
+  like one of Catalyst's own: only its group is cancelled and nothing else misses a loop. And
+  `SchedulerGuard.run(scheduler)`, which `CatalystOpMode` now uses, is the net for a raw command
+  scheduled on its own: the bug is filed under that command's name instead of "Scheduler", and a
+  raw default command that throws is registered again guarded, because unguarded it would cost
+  the commands after it a loop on every loop. What remains: the first throw of a raw command
+  scheduled directly still costs the commands after it that one loop (20 ms).
+- **A step that fails on its first loop now stops its group.** A command started by a group
+  runs its first loop at once, on top of the group. When it threw there, the group was cancelled
+  but its body carried on from the middle of that call: a sequence ran its next step that same
+  loop (in the test, "score" ran after "extend" had failed), and a parallel group started its
+  remaining members, which nothing ever cancelled. The failing command now records the failure
+  and unwinds the group out of the call. A failure on any later loop was already handled.
 - **A survived failure is logged as a bug, and every run leaves a report.** Not crashing makes a
   failure easy to miss, so each unit that fails keeps a bug record (`CatalystFaults.bugs()`): what
   was thrown, the stack frames, when it first and last happened, how often, whether the robot was

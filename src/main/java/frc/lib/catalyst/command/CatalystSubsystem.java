@@ -204,7 +204,8 @@ public abstract class CatalystSubsystem implements Mechanism {
             // undiagnosable, so this goes where a team already looks for faults: the first time
             // with its stack trace, then every few seconds with the count, because fifty stack
             // traces a second from one dead sensor was a loop overrun of its own.
-            frc.lib.catalyst.core.CatalystFaults.record(getName() + "." + which, e);
+            frc.lib.catalyst.core.CatalystFaults.record(getName() + "." + which, e,
+                    "this loop's " + which + "() was cut short; it is called again next loop");
         }
     }
 }

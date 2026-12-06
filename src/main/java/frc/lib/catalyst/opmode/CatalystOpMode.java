@@ -62,9 +62,11 @@ public abstract class CatalystOpMode implements OpMode {
 
     // The steps of one loop, each guarded on its own: a throw from one is recorded by CatalystFaults
     // and the steps after it still run. Held as fields so a loop allocates nothing for them.
-    private final Runnable schedulerStep = () -> scheduler().run();
+    private final Runnable schedulerStep = () -> frc.lib.catalyst.command.SchedulerGuard.run(scheduler());
     private final Runnable statusStep = () -> SystemCoreStatus.getInstance().publish();
     private final Runnable healthStep = () -> frc.lib.catalyst.util.HealthMonitor.getInstance().update();
+    private final Runnable startStep = this::onStart;
+    private final Runnable endStep = this::onEnd;
     private final Runnable periodicStep = this::onPeriodic;
     private final Runnable disabledStep = this::onDisabledPeriodic;
     private final Runnable reportStart = () -> frc.lib.catalyst.core.CatalystRunReport.opModeStarted(name());
@@ -195,7 +197,12 @@ public abstract class CatalystOpMode implements OpMode {
         CatalystLog.log("OpMode/Running", true);
         // The run report lists which opmodes ran and what failed during each.
         REPORT_UNIT.run(reportStart);
-        onStart();
+        frc.lib.catalyst.core.CatalystFaults.watchThreads();
+        // Guarded like the loop is. An opmode whose setup throws would otherwise restart the robot
+        // program, select the same opmode again, and throw again for the rest of the match.
+        frc.lib.catalyst.core.CatalystFaults.unit(name() + ".onStart")
+                .fallback("the opmode carried on without the rest of its onStart()")
+                .run(startStep);
     }
 
     @Override
@@ -217,12 +224,13 @@ public abstract class CatalystOpMode implements OpMode {
         }
         // A new loop: the first read of each device from here on is fresh, the rest reuse it.
         frc.lib.catalyst.core.CatalystCore.beginLoop();
+        frc.lib.catalyst.core.CatalystFaults.remind();
         // The scheduler first, so a subclass reading mechanism state in onPeriodic sees the state
         // this loop produced rather than the previous loop's.
         //
-        // Each step is guarded. A command that throws is already cut out by CatalystCommand; the
-        // guard on the scheduler is for what that cannot reach, such as a command a team wrote
-        // against WPILib directly.
+        // Each step is guarded. A command that throws is already cut out by CatalystCommand;
+        // SchedulerGuard is for what that cannot reach, such as a command a team wrote against
+        // WPILib directly or one another library scheduled.
         SCHEDULER_UNIT.run(schedulerStep);
         STATUS_UNIT.run(statusStep);
         HEALTH_UNIT.run(healthStep);
@@ -238,6 +246,7 @@ public abstract class CatalystOpMode implements OpMode {
         // business, and stopping the scheduler here would also stop the telemetry and the periodic
         // callbacks that a pit crew reads between matches.
         frc.lib.catalyst.core.CatalystCore.beginLoop();
+        frc.lib.catalyst.core.CatalystFaults.remind();
         SCHEDULER_UNIT.run(schedulerStep);
         STATUS_UNIT.run(statusStep);
         // Health matters more between matches than during them - a pit crew reads it to decide
@@ -259,7 +268,9 @@ public abstract class CatalystOpMode implements OpMode {
         }
         started = false;
         try {
-            onEnd();
+            frc.lib.catalyst.core.CatalystFaults.unit(name() + ".onEnd")
+                    .fallback("the rest of onEnd() was skipped; everything the opmode owned was still released")
+                    .run(endStep);
         } finally {
             // In the finally, so a subclass whose onEnd throws still releases the drivetrain. A
             // leftover auto command holding mechanisms is worse than the exception that caused it.

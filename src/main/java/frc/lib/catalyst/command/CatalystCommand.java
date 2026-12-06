@@ -55,6 +55,25 @@ public final class CatalystCommand implements Command {
         return command instanceof CatalystCommand cc ? cc : new CatalystCommand(command, null);
     }
 
+    /**
+     * Guard a command Catalyst was handed but did not build: a raw WPILib command, or one from
+     * another library. Every Catalyst factory and decorator that takes a command passes it through
+     * here, so a throw from it is isolated like a throw from one of Catalyst's own instead of
+     * leaving the scheduler. A Catalyst command, and null, come back as they are.
+     */
+    static Command adopt(Command command) {
+        return command == null || command instanceof CatalystCommand ? command : new CatalystCommand(command, null);
+    }
+
+    /** {@link #adopt(Command)} for each of {@code commands}, in a new array. */
+    static Command[] adopt(Command... commands) {
+        Command[] adopted = new Command[commands.length];
+        for (int i = 0; i < commands.length; i++) {
+            adopted[i] = adopt(commands[i]);
+        }
+        return adopted;
+    }
+
     // --- Command contract ---------------------------------------------------
 
     /**
@@ -66,27 +85,81 @@ public final class CatalystCommand implements Command {
     @Override public void run(Coroutine coroutine) {
         try {
             inner.run(coroutine);
-        } catch (RuntimeException failure) {
-            if (!frc.lib.catalyst.core.CatalystFaults.isEnabled()) {
+        } catch (Throwable failure) {
+            if (failure == Unwind.INSTANCE) {
+                // A command below this one failed and has been dealt with; this is the way out.
+                if (guardedAbove()) {
+                    throw failure;
+                }
+                return;
+            }
+            if (!frc.lib.catalyst.core.CatalystFaults.shouldIsolate(failure)) {
                 throw failure;
             }
-            isolate(coroutine, failure);
+            // Running on top of the command that started this one: unwind it rather than cancel
+            // from here. See Unwind.
+            boolean unwind = guardedAbove();
+            if (!isolate(coroutine, failure, !unwind)) {
+                throw failure;
+            }
+            if (unwind) {
+                throw Unwind.INSTANCE;
+            }
         }
     }
+
+    /**
+     * Thrown after a failure has been isolated, to stop the commands this one is running inside.
+     *
+     * <p>A child started by {@code fork} or {@code await} runs its first loop at once, on top of
+     * its parent's stack. Cancelling the group from there takes it out of the scheduler, and
+     * suspends the child on the spot, but does not stop the parent's body, which is still in the
+     * middle of that call: it carried on, ran the next step of a sequence, and started the rest of
+     * a parallel group, which nothing would ever cancel because their parent was already gone. So
+     * from there the failure is recorded and this is thrown instead. The scheduler cancels the
+     * group as it passes the exception up, the parent's body is unwound out of the call it was
+     * in, and the outermost Catalyst command on the stack catches this and ends quietly. It
+     * carries no stack trace and is never recorded: the real failure already was.
+     */
+    static final class Unwind extends RuntimeException {
+        static final Unwind INSTANCE = new Unwind();
+
+        private Unwind() {
+            super("a command below this one failed and was isolated", null, false, false);
+        }
+    }
+
+    /**
+     * Whether another Catalyst command further up this stack will catch what this one throws. Only
+     * asked after a failure, so the cost of reading the stack is not paid in an ordinary loop.
+     */
+    private static boolean guardedAbove() {
+        int guards = 0;
+        for (StackTraceElement frame : new Throwable().getStackTrace()) {
+            if ("run".equals(frame.getMethodName()) && GUARD.equals(frame.getClassName())) {
+                guards++;
+            }
+        }
+        return guards > 1;
+    }
+
+    private static final String GUARD = CatalystCommand.class.getName();
 
     /**
      * Cancel the outermost command this one is running inside, so a sequence stops at the step that
      * failed and every mechanism it held goes back to its default command. If the scheduler cannot
      * be asked, the failure is let out as before rather than half-handled.
+     *
+     * @return false when it could not be isolated and the caller should rethrow
      */
-    private static void isolate(Coroutine coroutine, RuntimeException failure) {
+    private static boolean isolate(Coroutine coroutine, Throwable failure, boolean cancel) {
         org.wpilib.command3.Scheduler scheduler;
         Command root;
         try {
             scheduler = coroutine.scheduler();
             root = scheduler.currentCommand();
             if (root == null) {
-                throw failure;
+                return false;
             }
             for (int depth = 0; depth < 64; depth++) {
                 Command parent = scheduler.getParentOf(root);
@@ -96,14 +169,20 @@ public final class CatalystCommand implements Command {
                 root = parent;
             }
         } catch (RuntimeException lookupFailed) {
-            throw failure;
+            return false;
         }
-        frc.lib.catalyst.core.CatalystFaults.record("Command " + root.name(), failure);
+        frc.lib.catalyst.core.CatalystFaults.record("Command " + root.name(), failure,
+                "the command was cancelled, with the group it was part of, and its mechanisms went "
+                        + "back to their default commands");
+        if (!cancel) {
+            return true;
+        }
         try {
             scheduler.cancel(root);
         } catch (RuntimeException cancelFailed) {
-            throw failure;
+            return false;
         }
+        return true;
     }
     @Override public String name()                  { return nameOverride != null ? nameOverride : inner.name(); }
     @Override public Set<Mechanism> requirements()  { return inner.requirements(); }
@@ -221,14 +300,14 @@ public final class CatalystCommand implements Command {
     /** Run {@code next} after this command completes. See {@link #untilTrue} on the naming. */
     public CatalystCommand then(Command next) {
         return new CatalystCommand(
-                Command.sequence(this, next).named(name() + " -> " + next.name()), null);
+                Command.sequence(this, adopt(next)).named(name() + " -> " + next.name()), null);
     }
 
     /** Run {@code others} alongside this command, finishing when all are done. */
     public CatalystCommand together(Command... others) {
         Command[] all = new Command[others.length + 1];
         all[0] = this;
-        System.arraycopy(others, 0, all, 1, others.length);
+        System.arraycopy(adopt(others), 0, all, 1, others.length);
         return new CatalystCommand(Command.parallel(all).named(name()), null);
     }
 
@@ -236,7 +315,7 @@ public final class CatalystCommand implements Command {
     public CatalystCommand racing(Command... others) {
         Command[] all = new Command[others.length + 1];
         all[0] = this;
-        System.arraycopy(others, 0, all, 1, others.length);
+        System.arraycopy(adopt(others), 0, all, 1, others.length);
         return new CatalystCommand(Command.race(all).named(name()), null);
     }
 

@@ -50,13 +50,25 @@ import java.util.function.LongSupplier;
  * second, which is a loop overrun of its own. Each failure also updates
  * {@code Catalyst/Core/Faults/} in telemetry.
  *
- * <p>Only {@link RuntimeException} is isolated. An {@link Error} - out of memory, a failed
- * assertion in a test - still propagates, because nothing here can make those safe to continue
+ * <p><b>What is isolated.</b> Every {@link RuntimeException}, a {@link StackOverflowError} (a
+ * runaway recursion is an ordinary bug, and the stack is back once it has unwound) and a
+ * {@link LinkageError} (a class missing from the jar on a path nobody ran before the match). Two
+ * things still get out: an {@link AssertionError}, so a failed assertion fails its test, and the
+ * JVM's own failures such as running out of memory, which nothing here can make safe to continue
  * from.
  *
- * <p>{@link #setEnabled(boolean) setEnabled(false)} turns isolation off, so a throw propagates as
- * it did before 2.5.0. That is the setting for finding a bug at a desk; it is not the setting for a
- * match.
+ * <h2>Alarm on fault, for testing</h2>
+ *
+ * <p>Nothing here ever crashes the robot program on purpose; there is no switch for that. What a
+ * test session needs instead is for a fault to be impossible to overlook, and that is
+ * {@link #alarmOnFault(boolean) alarmOnFault(true)} (or {@code -Dcatalyst.alarmOnFault=true}).
+ * With it on, the first fault raises an alarm that stays raised: the Driver Station gets an error
+ * naming every bug so far every {@link #ALARM_SECONDS} seconds, and
+ * {@code Catalyst/Core/Faults/Alarm} is true in telemetry, until {@link #clearAlarm()} is called.
+ * The robot keeps running exactly as it does with the alarm off.
+ *
+ * <p>{@link #onFault(java.util.function.Consumer)} runs code of your own the first time each bug
+ * appears - flash the LEDs, rumble the controller - whether or not the alarm is on.
  *
  * @since 2.5.0
  */
@@ -64,6 +76,14 @@ public final class CatalystFaults {
 
     /** Seconds between Driver Station reports for a unit that keeps failing. */
     public static final double REPORT_SECONDS = 5.0;
+
+    /** Seconds between Driver Station errors while the fault alarm is raised. */
+    public static final double ALARM_SECONDS = 5.0;
+
+    /** The JVM system property that switches alarm-on-fault on from outside the code. */
+    public static final String ALARM_PROPERTY = "catalyst.alarmOnFault";
+
+    private static final long ALARM_NANOS = (long) (ALARM_SECONDS * 1e9);
 
     /** How many stack frames a {@link Bug} keeps. */
     public static final int STACK_FRAMES = 12;
@@ -150,17 +170,17 @@ public final class CatalystFaults {
         }
 
         /**
-         * Run {@code body}. If it throws a {@link RuntimeException}, record it and return false
-         * instead of letting it out.
+         * Run {@code body}. If it fails with something {@linkplain #shouldIsolate isolable},
+         * record it and return false instead of letting it out.
          */
         public boolean run(Runnable body) {
             try {
                 body.run();
-            } catch (RuntimeException ex) {
-                if (!enabled) {
-                    throw ex;
+            } catch (Throwable failure) {
+                if (!shouldIsolate(failure)) {
+                    throw failure;
                 }
-                record(ex);
+                record(failure);
                 return false;
             }
             return true;
@@ -228,6 +248,19 @@ public final class CatalystFaults {
             } catch (RuntimeException | LinkageError ignored) {
                 // As above.
             }
+            if (count == 1 && !LISTENERS.isEmpty()) {
+                Bug first = bug();
+                for (java.util.function.Consumer<Bug> listener : LISTENERS) {
+                    try {
+                        listener.accept(first);
+                    } catch (RuntimeException | LinkageError ignored) {
+                        // A listener must not become a fault.
+                    }
+                }
+            }
+            if (alarmOnFault) {
+                raiseAlarm();
+            }
             CatalystRunReport.bugChanged();
         }
 
@@ -263,7 +296,12 @@ public final class CatalystFaults {
 
     private static final Map<String, Unit> UNITS = new ConcurrentHashMap<>();
 
-    private static volatile boolean enabled = true;
+    private static volatile boolean alarmOnFault = Boolean.getBoolean(ALARM_PROPERTY);
+    private static volatile boolean alarm;
+    private static volatile long lastAlarmNanos;
+    private static final List<java.util.function.Consumer<Bug>> LISTENERS =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static volatile boolean watchingThreads;
     private static volatile int total;
     private static volatile String lastUnit = "";
     private static volatile LongSupplier clock = System::nanoTime;
@@ -358,16 +396,130 @@ public final class CatalystFaults {
     }
 
     /**
-     * Switch isolation off or back on. Off, a guarded piece that throws lets the exception out, as
-     * before 2.5.0.
+     * Switch alarm-on-fault on or off. On, the first fault raises an alarm that repeats on the
+     * Driver Station until {@link #clearAlarm()}. The robot never stops for it. For testing, when a
+     * fault should be impossible to overlook.
      */
-    public static void setEnabled(boolean on) {
-        enabled = on;
+    public static void alarmOnFault(boolean on) {
+        alarmOnFault = on;
+        if (!on) {
+            clearAlarm();
+        } else if (total > 0) {
+            raiseAlarm();
+        }
     }
 
-    /** Whether failures are being isolated. They are by default. */
-    public static boolean isEnabled() {
-        return enabled;
+    /** Whether alarm-on-fault is switched on. */
+    public static boolean isAlarmOnFault() {
+        return alarmOnFault;
+    }
+
+    /** True while the fault alarm is raised: alarm-on-fault is on and a fault has happened since. */
+    public static boolean isAlarmRaised() {
+        return alarm;
+    }
+
+    /** Lower the alarm, as an acknowledgement. The bugs stay recorded; the next fault raises it again. */
+    public static void clearAlarm() {
+        alarm = false;
+        publishAlarm();
+    }
+
+    /**
+     * Run {@code listener} the first time each bug appears, with the bug. For lights, a rumble, or
+     * a note on a dashboard. A listener that throws is ignored.
+     */
+    public static void onFault(java.util.function.Consumer<Bug> listener) {
+        if (listener != null) {
+            LISTENERS.add(listener);
+        }
+    }
+
+    /**
+     * Whether {@code failure} is one to isolate: a {@link RuntimeException}, a
+     * {@link StackOverflowError} or a {@link LinkageError}.
+     */
+    public static boolean shouldIsolate(Throwable failure) {
+        return failure instanceof RuntimeException
+                || failure instanceof StackOverflowError
+                || failure instanceof LinkageError;
+    }
+
+    /**
+     * Repeat the alarm on the Driver Station if it is raised and the last time is old enough.
+     * {@code CatalystOpMode} calls this every loop; it costs one field read when nothing is raised.
+     */
+    public static void remind() {
+        if (!alarm) {
+            return;
+        }
+        long now = clock.getAsLong();
+        if (now - lastAlarmNanos < ALARM_NANOS) {
+            return;
+        }
+        lastAlarmNanos = now;
+        try {
+            reporter.accept(alarmText(), new StackTraceElement[0]);
+        } catch (RuntimeException | LinkageError ignored) {
+            // An alarm must not become a fault.
+        }
+    }
+
+    private static void raiseAlarm() {
+        boolean wasRaised = alarm;
+        alarm = true;
+        if (!wasRaised) {
+            // Due at once: the next remind() says it.
+            lastAlarmNanos = clock.getAsLong() - ALARM_NANOS;
+        }
+        publishAlarm();
+    }
+
+    private static String alarmText() {
+        List<Bug> bugs = bugs();
+        StringBuilder text = new StringBuilder("FAULT ALARM: ").append(bugs.size())
+                .append(bugs.size() == 1 ? " bug" : " bugs").append(" this run (");
+        for (int i = 0; i < bugs.size() && i < 6; i++) {
+            text.append(i == 0 ? "" : ", ").append(bugs.get(i).unit()).append(" x").append(bugs.get(i).count());
+        }
+        if (bugs.size() > 6) {
+            text.append(", ...");
+        }
+        return text.append("). The robot kept running. Fix these before a match; the run report has the details.")
+                .toString();
+    }
+
+    private static void publishAlarm() {
+        try {
+            frc.lib.catalyst.logging.CatalystLog.log("Core/Faults/Alarm", alarm);
+        } catch (RuntimeException | LinkageError ignored) {
+            // Telemetry is not required for the alarm to work.
+        }
+    }
+
+    /**
+     * Record a background thread dying of an uncaught exception as a bug. A thread that dies does
+     * not stop the robot loop, which is exactly why nobody notices that vision or logging went
+     * quiet. Whatever handler was installed before still runs afterwards. Calling it again does
+     * nothing.
+     */
+    public static synchronized void watchThreads() {
+        if (watchingThreads) {
+            return;
+        }
+        watchingThreads = true;
+        Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> {
+            try {
+                record("Thread " + thread.getName(), failure,
+                        "that thread stopped; the robot loop is separate and kept running");
+            } catch (RuntimeException | LinkageError ignored) {
+                // Nothing further to do from a dying thread.
+            }
+            if (previous != null) {
+                previous.uncaughtException(thread, failure);
+            }
+        });
     }
 
     /** Seconds since the program started, on the clock bug times are measured with. */
@@ -381,7 +533,9 @@ public final class CatalystFaults {
         for (Unit u : UNITS.values()) {
             u.clear();
         }
-        enabled = true;
+        alarmOnFault = Boolean.getBoolean(ALARM_PROPERTY);
+        alarm = false;
+        LISTENERS.clear();
         total = 0;
         lastUnit = "";
         clock = System::nanoTime;

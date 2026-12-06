@@ -134,12 +134,116 @@ class CatalystFaultsTest {
     }
 
     @Test
-    void switchedOffTheThrowComesOutAsItUsedTo() {
-        CatalystFaults.setEnabled(false);
+    void withAlarmOnFaultAFaultRaisesAnAlarmThatRepeatsUntilItIsCleared() {
+        CatalystFaults.alarmOnFault(true);
+        assertFalse(CatalystFaults.isAlarmRaised(), "nothing has gone wrong yet");
 
-        assertThrows(IllegalStateException.class,
-                () -> CatalystFaults.guard("Vision", CatalystFaultsTest::boom));
-        assertEquals(0, CatalystFaults.total());
+        assertFalse(CatalystFaults.guard("Vision", CatalystFaultsTest::boom), "still isolated, never thrown");
+        assertTrue(CatalystFaults.isAlarmRaised());
+        reports.clear();
+        for (int loop = 0; loop < 50 * 12; loop++) {       // twelve seconds of loops
+            CatalystFaults.remind();
+            nanos += 20_000_000L;
+        }
+
+        assertEquals(3, reports.size(), "at once, then at 5 s and 10 s: " + reports);
+        assertTrue(reports.get(0).startsWith("FAULT ALARM: 1 bug this run (Vision x1)"), reports.get(0));
+
+        CatalystFaults.clearAlarm();
+        reports.clear();
+        for (int loop = 0; loop < 500; loop++) {
+            CatalystFaults.remind();
+            nanos += 20_000_000L;
+        }
+        assertTrue(reports.isEmpty(), "acknowledged");
+        assertEquals(1, CatalystFaults.bugs().size(), "the bug is still on record");
+    }
+
+    @Test
+    void withoutAlarmOnFaultNothingRepeats() {
+        CatalystFaults.guard("Vision", CatalystFaultsTest::boom);
+        reports.clear();
+        for (int loop = 0; loop < 500; loop++) {
+            CatalystFaults.remind();
+            nanos += 20_000_000L;
+        }
+
+        assertFalse(CatalystFaults.isAlarmRaised());
+        assertTrue(reports.isEmpty());
+    }
+
+    @Test
+    void theAlarmNamesEveryBug() {
+        CatalystFaults.alarmOnFault(true);
+        CatalystFaults.guard("Vision", CatalystFaultsTest::boom);
+        nanos += 1_000_000L;
+        CatalystFaults.guard("Intake", CatalystFaultsTest::boom);
+        CatalystFaults.guard("Intake", CatalystFaultsTest::boom);
+        reports.clear();
+
+        CatalystFaults.remind();
+
+        assertEquals(1, reports.size());
+        assertTrue(reports.get(0).contains("2 bugs this run (Vision x1, Intake x2)"), reports.get(0));
+    }
+
+    @Test
+    void switchingTheAlarmOnAfterAFaultRaisesItForWhatAlreadyHappened() {
+        CatalystFaults.guard("Vision", CatalystFaultsTest::boom);
+
+        CatalystFaults.alarmOnFault(true);
+
+        assertTrue(CatalystFaults.isAlarmRaised());
+    }
+
+    @Test
+    void aListenerHearsEachBugOnceAndCannotBreakAnything() {
+        List<String> heard = new ArrayList<>();
+        CatalystFaults.onFault(bug -> heard.add(bug.unit()));
+        CatalystFaults.onFault(bug -> {
+            throw new IllegalStateException("the LED strip is unplugged");
+        });
+
+        CatalystFaults.guard("Vision", CatalystFaultsTest::boom);
+        CatalystFaults.guard("Vision", CatalystFaultsTest::boom);
+        CatalystFaults.guard("Intake", CatalystFaultsTest::boom);
+
+        assertEquals(List.of("Vision", "Intake"), heard);
+        assertEquals(3, CatalystFaults.total(), "the listener's own failure was not counted as a fault");
+    }
+
+    @Test
+    void aStackOverflowIsIsolated() {
+        assertFalse(CatalystFaults.guard("Recursion", () -> {
+            throw new StackOverflowError();
+        }));
+        assertEquals(1, CatalystFaults.of("Recursion").count());
+    }
+
+    @Test
+    void aMissingClassIsIsolated() {
+        assertFalse(CatalystFaults.guard("Rare path", () -> {
+            throw new NoClassDefFoundError("frc/robot/Forgotten");
+        }));
+    }
+
+    @Test
+    void runningOutOfMemoryIsNot() {
+        assertThrows(OutOfMemoryError.class, () -> CatalystFaults.guard("Heap", () -> {
+            throw new OutOfMemoryError("simulated");
+        }));
+    }
+
+    @Test
+    void aBackgroundThreadThatDiesLeavesABug() throws InterruptedException {
+        CatalystFaults.watchThreads();
+        Thread worker = new Thread(() -> {
+            throw new IllegalStateException("camera stream closed");
+        }, "vision-worker");
+        worker.start();
+        worker.join();
+
+        assertEquals(1, CatalystFaults.of("Thread vision-worker").count());
     }
 
     @Test

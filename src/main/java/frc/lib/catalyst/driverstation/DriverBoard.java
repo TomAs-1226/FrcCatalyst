@@ -124,7 +124,12 @@ public final class DriverBoard {
         }
         started = true;
         DriverStationDisplay.setMode(DriverStationDisplay.Mode.Line);
-        scheduler.addPeriodic(this::update);
+        // Guarded: an exception escaping a scheduler periodic leaves the scheduler throwing on
+        // every later loop, so a bad dashboard value would stop every command on the robot.
+        frc.lib.catalyst.core.CatalystFaults.Unit unit = frc.lib.catalyst.core.CatalystFaults
+                .unit("DriverBoard")
+                .fallback("the driver board skipped this update; it is tried again next loop");
+        scheduler.addPeriodic(() -> unit.run(this::update));
         return this;
     }
 
