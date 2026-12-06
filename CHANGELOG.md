@@ -174,6 +174,10 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Fixed
 
+- **A mechanism's `periodic()` hid a failed assertion and an out-of-memory error.** Its guard caught
+  every `Error`, wider than the rule the rest of fault isolation follows, so an `AssertionError` thrown
+  inside `periodic()` was logged as a bug and the test that raised it passed. It now uses
+  `CatalystFaults.shouldIsolate` like every other guard.
 - **A source build never found the WPILib install on macOS or Linux**
   ([#39](https://github.com/TomAs-1226/FrcCatalyst/issues/39)). The probe for the installer's local
   Maven repository only knew the Windows layout, and `example/` did not list the alpha-7 folder on

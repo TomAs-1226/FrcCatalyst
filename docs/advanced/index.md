@@ -44,6 +44,26 @@ in **[Robot Identity](robot-identity.html)**.
 
 ---
 
+## 2.5.0 (unreleased): pick and place, and Catalyst Core
+
+{: .note }
+These pages describe Catalyst 2.5.0, which is not released. The published vendordep still installs 2.0.1.
+All of it is covered by desktop tests and none of it has run on a robot.
+
+- **[Pick and Place]({% link advanced/pick-and-place.md %})**: collision-free superstructure motion
+  (`ReachPlanner`, and `ReachGroup` inside a `Superstructure`), scoring-target selection with hysteresis,
+  and possession sensing and handoff.
+- **[Catalyst Core]({% link advanced/catalyst-core.md %})**: the loop kernel, which reads each device once
+  per loop.
+- **[Fault Isolation]({% link advanced/fault-isolation.md %})**: one part of the program throwing does not
+  stop the rest, and every survived failure is logged as a bug.
+- **[Run Reports]({% link advanced/run-reports.md %})**: one JSON file per run, and
+  `tools/catalyst-run-report.py` to read them.
+- **[The robot bundle]({% link advanced/systemcore.md %}#building-the-robot-without-gradlerios-deploy-the-robot-bundle)**:
+  build a robot program without GradleRIO's deploy.
+
+---
+
 ## StateSpaceController
 
 Optimal control using LQR (Linear Quadratic Regulator) + Kalman filter for mechanism control. This is the in-house approach successful teams use for precise mechanism control — it automatically computes optimal gains and provides lag-free noise rejection.

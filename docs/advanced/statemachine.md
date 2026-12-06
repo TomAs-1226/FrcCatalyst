@@ -565,6 +565,13 @@ command group whose sequencing nothing could inspect. Staging is declarative: th
 knows the order, publishes the current stage as `Stage`, and reports `stage 1/2` in
 `Summary`, so what the robot will do is readable before it does it.
 
+{: .note }
+**2.5.0, unreleased:** staging is order by hand. If the only reason an edge has stages is to keep the arm out
+of the chassis, `ReachGroup` can plan the way there instead: bind the joints with `reach.linear(...)` and
+`reach.rotational(...)`, and a move the planner cannot make safely is held, with the reason as the blocker.
+See [Reach inside the state machine]({% link advanced/pick-and-place.md %}#reach-inside-the-state-machine-reachgroup).
+Desktop-tested only; not run on a robot.
+
 `EdgeSpec` also carries `guard`, `timeout(seconds)`, `cost(weight)` for `SHORTEST_PATH`
 routing, and `onTransit(Runnable)` which runs once when the edge is accepted and begins.
 
@@ -1194,6 +1201,7 @@ statement about how the code is arranged, not a promise about a release.
 
 ## See also
 
+- [Pick and Place]({% link advanced/pick-and-place.md %}) — 2.5.0, unreleased: `ReachGroup` plans collision-free moves between states
 - [Health Monitoring](health.html) — per-mechanism fault checks; a mechanism that is hot or stalled is usually the one in your `Blocker` string
 - [Logging & AdvantageKit Bridge](logging.html) — where `/Catalyst/<prefix>/` goes and how to swap the sink
 - [Behavior Framework](behavior.html) — `Action`s that use the superstructure as one of their primitives

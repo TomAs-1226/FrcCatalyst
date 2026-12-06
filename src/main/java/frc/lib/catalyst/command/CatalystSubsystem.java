@@ -199,7 +199,12 @@ public abstract class CatalystSubsystem implements Mechanism {
     private void guarded(Runnable body, String which) {
         try {
             body.run();
-        } catch (RuntimeException | Error e) {
+        } catch (Throwable e) {
+            // The same line every other guard draws: an AssertionError or an OutOfMemoryError is
+            // not a bug in one mechanism, and hiding it here would make a failing test pass.
+            if (!frc.lib.catalyst.core.CatalystFaults.shouldIsolate(e)) {
+                throw e;
+            }
             // Reported, not swallowed. A subsystem quietly failing every loop is its own kind of
             // undiagnosable, so this goes where a team already looks for faults: the first time
             // with its stack trace, then every few seconds with the count, because fifty stack

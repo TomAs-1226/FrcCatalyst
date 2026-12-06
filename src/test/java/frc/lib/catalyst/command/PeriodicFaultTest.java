@@ -7,6 +7,7 @@ import org.wpilib.command3.Scheduler;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -102,5 +103,21 @@ class PeriodicFaultTest {
         });
         assertTrue(commandTicks.get() >= 15,
                 "the drivetrain should still be driving, saw " + commandTicks.get());
+    }
+
+    @Test
+    void aFailedAssertionInPeriodicIsNotHidden() {
+        // The guard follows CatalystFaults.shouldIsolate. It used to catch every Error, so a test
+        // that asserted inside periodic() passed whatever the assertion said.
+        Scheduler scheduler = Scheduler.createIndependentScheduler();
+        CatalystSubsystem asserting = new CatalystSubsystem() {
+            @Override
+            public void periodic() {
+                throw new AssertionError("the arm was past its limit");
+            }
+        };
+        asserting.registerPeriodic(scheduler);
+
+        assertThrows(AssertionError.class, scheduler::run);
     }
 }

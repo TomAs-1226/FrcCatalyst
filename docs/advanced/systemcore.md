@@ -776,6 +776,71 @@ counted after that, because a robot with nine problems has one problem and it is
 Battery is judged against the thresholds the machine itself publishes rather than the roboRIO's
 6.8 V, which is a different number.
 
+## Building the robot without GradleRIO's deploy: the robot bundle
+
+{: .warning }
+> **This section describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> 2.0.1, and the `v2.5.0` tag that the `apply from:` line below names does not exist yet. Inside this
+> repository, `example/` applies the file by path.
+
+A robot program could only be built and deployed through GradleRIO's deploy, which ties both to a laptop with
+the WPILib installer. `gradle/catalyst-bundle.gradle` is a Gradle script plugin that builds the program into a
+folder Catalyst Code on the iPad can fetch, verify and deploy, so a robot can be built anywhere Gradle runs.
+The plugin only builds and publishes. Nothing in the library talks to the robot.
+
+Apply it from the robot project's `build.gradle`, pinned to the Catalyst tag the project builds against:
+
+```gradle
+apply from: 'https://raw.githubusercontent.com/TomAs-1226/FrcCatalyst/v2.5.0/gradle/catalyst-bundle.gradle'
+```
+
+It adds three tasks to the project that holds the robot's main class. A project with no
+`frc/robot/Main.java` (or whatever `catalystMainClass` names) gets no tasks, and a warning saying so.
+
+| Task | What it does |
+|---|---|
+| `catalystBundle` | Writes `build/catalyst-bundle/`: `robot.jar`, `deploy/`, `natives/` and `bundle.json`. |
+| `catalystPublish` | Builds the bundle, then force-pushes it as one parentless commit to the branch `catalyst-bundle/<current branch>` on `origin`, through a throwaway index, so the working tree, the index and the current branch are untouched. It refuses, before building anything, when the directory is not a git repository, HEAD is detached, or there are uncommitted changes. |
+| `catalystInstallWorkflow` | Writes `.github/workflows/catalyst-bundle.yml`, which builds the bundle on every push and uploads it as the artifact `catalyst-bundle` (kept 14 days). It refuses to replace a file that differs. |
+
+### What is in the bundle
+
+| Path | Contents |
+|---|---|
+| `robot.jar` | The program and every runtime dependency in one jar, with `Main-Class` set. A GradleRIO project's own `jar` is used when it already has a `Main-Class`; any other Java project gets one assembled the same way. |
+| `deploy/` | A copy of `src/main/deploy`. |
+| `natives/` | The Systemcore shared libraries, flat: WPILib's `hal`, `wpimath`, `ntcore`, `wpinet`, `wpiutil`, `datalog`, `telemetry` and `tunables`, plus each vendordep's `jniDependencies` valid for `linuxsystemcore`. With GradleRIO applied, its own `systemcoreRelease` configuration is used as it stands. |
+| `bundle.json` | What was built, from which commit, and the SHA-256 and size of every file. Fields: `schema`, `project`, `mainClass`, `jvmArgs`, `team`, `commit`, `dirty`, `branch`, `builtAt`, `builder`, `java`, `gradle`, `natives`, `files`. |
+
+`dirty` and `commit` come from git and are `null` when git could not say; they are never guessed. A
+native coordinate that does not resolve **fails the build** rather than producing a bundle that boots and
+then dies on the robot.
+
+The archive is reproducible: the same commit on the same JDK gives the same `robot.jar` hash.
+
+### Properties
+
+Set in `gradle.properties`, or pass with `-P`:
+
+| Property | Meaning |
+|---|---|
+| `catalystMainClass` | The robot's main class. Default `frc.robot.Main`. |
+| `catalystJvmArgs` | JVM arguments for the robot's run command, separated by spaces. This is where [the two JVM flags Commands v3 needs](#commands-need-two-jvm-flags-or-nothing-runs) go. |
+| `catalystTeam` | The team number, recorded in `bundle.json`. |
+| `catalystNatives` | `none` leaves `natives/` out. |
+| `catalystAllowDirty` | Lets `catalystPublish` publish a tree with uncommitted changes; the bundle is then marked dirty. |
+| `catalystOverwrite` | Lets `catalystInstallWorkflow` replace a workflow file that differs. |
+
+### What has and has not been checked
+
+- In `example/` the bundle is about 29 MB with 10 native zips and 16 aarch64 libraries, and `robot.jar` had
+  the same SHA-256 across a clean rebuild.
+- **The path through GradleRIO's own `jar` and `systemcoreRelease` configuration has never been run**,
+  because GradleRIO 2027 ships only in the WPILib installer.
+- cscore and OpenCV are not collected into `natives/`.
+- The folder layout, the file names and `bundle.json`'s fields are a format Catalyst Code reads. How it
+  fetches and deploys a bundle is Catalyst Code's side and is not covered or verified here.
+
 ## Facts we could not verify
 
 Separate from the list above, which is about work not done. These are things where the answer was
