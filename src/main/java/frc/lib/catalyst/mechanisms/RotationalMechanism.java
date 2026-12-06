@@ -289,8 +289,13 @@ public class RotationalMechanism extends CatalystMechanism {
      */
     public CatalystCommand track(DoubleSupplier degreesSupplier) {
         return run(() -> {
-            setpointDegrees = Math.clamp(
-                    degreesSupplier.getAsDouble(), config.minAngle, config.maxAngle);
+            double wanted = degreesSupplier.getAsDouble();
+            if (Double.isNaN(wanted)) {
+                // Math.clamp passes NaN straight through, and a NaN Motion Magic target is not
+                // something to find out about on the robot. Keep the previous target this loop.
+                return;
+            }
+            setpointDegrees = Math.clamp(wanted, config.minAngle, config.maxAngle);
             motor.setMotionMagicPosition(degreesToRotations(setpointDegrees));
             setState("Track");
         }).withName(name + ".Track");

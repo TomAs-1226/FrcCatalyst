@@ -115,6 +115,8 @@ public final class ReachRunner {
         planner.space().requireSize(goal);
         this.goal = goal.clone();
         this.replans = 0;
+        // Until the first periodic() of this move, hold still rather than chase the last move's goal.
+        Arrays.fill(wanted, Double.NaN);
         return replan();
     }
 
@@ -175,6 +177,14 @@ public final class ReachRunner {
     /** True while a request is being worked on and has not arrived. */
     public boolean moving() {
         return goal != null && follower.active() && !arrived();
+    }
+
+    /**
+     * True when there is nothing more this request will do: it arrived, it was refused, or it was
+     * knocked off its path too many times and is holding. The end condition for a command.
+     */
+    public boolean finished() {
+        return goal == null || arrived() || !refusal.isEmpty();
     }
 
     /** Why the last request was refused or is being held, or empty when nothing is wrong. */

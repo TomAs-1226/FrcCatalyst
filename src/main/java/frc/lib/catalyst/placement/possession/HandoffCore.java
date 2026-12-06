@@ -146,6 +146,31 @@ public final class HandoffCore {
         public static Config defaults() {
             return new Config(2.0, 1.0, 1.0, 0.10, 0.4, 0.2, 0.15, 1);
         }
+
+        /** These settings with different timeouts for positioning, transferring and confirming. */
+        public Config withTimeouts(double positionSeconds, double transferSeconds, double confirmSeconds) {
+            return new Config(positionSeconds, transferSeconds, confirmSeconds, confirmDwellSeconds, jamSeconds, gapSeconds, reseatSeconds, maxRetries);
+        }
+
+        /** These settings with a different time the receiver must hold alone before it counts. */
+        public Config withConfirmDwell(double seconds) {
+            return new Config(positionTimeoutSeconds, transferTimeoutSeconds, confirmTimeoutSeconds, seconds, jamSeconds, gapSeconds, reseatSeconds, maxRetries);
+        }
+
+        /** These settings with a different time both may report holding before it is a jam. */
+        public Config withJamAfter(double seconds) {
+            return new Config(positionTimeoutSeconds, transferTimeoutSeconds, confirmTimeoutSeconds, confirmDwellSeconds, seconds, gapSeconds, reseatSeconds, maxRetries);
+        }
+
+        /** These settings with a different time neither may report holding before the piece is lost. */
+        public Config withLostAfter(double seconds) {
+            return new Config(positionTimeoutSeconds, transferTimeoutSeconds, confirmTimeoutSeconds, confirmDwellSeconds, jamSeconds, seconds, reseatSeconds, maxRetries);
+        }
+
+        /** These settings with a different re-seat: how long to reverse, and how many times to try. */
+        public Config withReseat(double seconds, int retries) {
+            return new Config(positionTimeoutSeconds, transferTimeoutSeconds, confirmTimeoutSeconds, confirmDwellSeconds, jamSeconds, gapSeconds, seconds, retries);
+        }
     }
 
     private static final double EPSILON = PieceSignal.EPSILON;

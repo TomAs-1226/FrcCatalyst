@@ -25,7 +25,7 @@ shims, because carrying both would have meant every class in the library branchi
 | Controller | roboRIO | Limelight Systemcore |
 | WPILib | 2026 | 2027 alpha-7 |
 | Java | 17 | **25** |
-| Gradle | 8.x | **9.7+** |
+| Gradle | 8.x | **9.4.1+** |
 | Commands | v2 | **v3** |
 | CAN buses | 1 | **5** |
 | Latest | `v1.12.0` | `v2.0.0` |
@@ -236,7 +236,7 @@ signs, the eMMC value format. Each is somewhere a guess would have looked exactl
 
 Roughly in the order that will save you time.
 
-1. **Install the 2027 toolchain.** Java 25 and Gradle 9.7+. Gradle 8 fails with
+1. **Install the 2027 toolchain.** Java 25 and Gradle 9.4.1+. Gradle 8 fails with
    `Unsupported class file major version 69`, which names neither the JDK nor the dependency.
 2. **Add the two `--add-opens` flags.** Everything else can wait; this one stops the robot.
 3. **Rename the five decorators.** A compile error each, so the compiler finds them all for you.

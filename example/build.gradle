@@ -22,26 +22,15 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
+apply from: "$rootDir/gradle/wpilib-home.gradle"
+
 repositories {
     mavenLocal()
     mavenCentral()
 
-    // The released alpha-6 ships only inside the WPILib installer's local maven, and this branch
-    // targets the release because that is what Systemcore OS beta 13 will run. The root project
-    // probes for the same directories; the example needs its own copy because it declares its own
-    // repository list.
-    String userHome = System.getProperty('user.home')
-    String publicFolder = System.getenv('PUBLIC') ?: 'C:\\Users\\Public'
-    ['wpilib/2027/maven', 'wpilib/2027_alpha5/maven', 'wpilib/2027_alpha1/maven'].each { rel ->
-        [new File(publicFolder, rel), new File(userHome, rel)].each { dir ->
-            if (dir.exists()) {
-                maven {
-                    name 'frcHome'
-                    url dir
-                }
-            }
-        }
-    }
+    // The WPILib installer's local maven, when there is one. The root project looks in the same
+    // places; the example asks separately because it declares its own repository list.
+    addWpilibLocalMavens(delegate)
     maven { url "https://frcmaven.wpi.edu/artifactory/development/" }
     maven { url "https://frcmaven.wpi.edu/artifactory/release/" }
     maven { url "https://maven.ctr-electronics.com/release/" }
@@ -60,27 +49,20 @@ dependencies {
 // Deploy configuration, for when GradleRIO 2027 is available
 //
 // Read off SystemCoreTesting/testprojects/pwmoutput rather than guessed. Restore the
-// `edu.wpi.first.GradleRIO2027` plugin above and uncomment:
+// `org.wpilib.GradleRIO` plugin above and uncomment:
 //
 //   def ROBOT_MAIN_CLASS = "frc.robot.Main"
 //
 //   // Commands v3 runs on JDK continuations, reached by reflection into jdk.internal.vm. Without
 //   // both of these the robot boots normally and then throws ExceptionInInitializerError the first
 //   // time any command is scheduled. See frc.lib.catalyst.command.CommandRuntime.
-//   frc {
-//       jvmArgs.addAll([
-//           "--add-opens", "java.base/jdk.internal.vm=ALL-UNNAMED",
-//           "--add-opens", "java.base/java.lang=ALL-UNNAMED",
-//       ])
-//   }
-//
 //   deploy {
 //       targets {
 //           systemcore(getTargetTypeClass('SystemCore')) {
-//               team = project.frc.getTeamNumber()
-//               debug = project.frc.getDebugOrDefault(false)
+//               team = project.wpilib.getTeamNumber()
+//               debug = project.wpilib.getDebugOrDefault(false)
 //               artifacts {
-//                   frcJava(getArtifactTypeClass('FRCJavaArtifact')) {}
+//                   wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {}
 //                   frcStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
 //                       files = project.fileTree('src/main/deploy')
 //                       directory = '/home/systemcore/deploy'
@@ -90,6 +72,11 @@ dependencies {
 //           }
 //       }
 //   }
+//
+//   // The JVM flags go on the deploy artifact, not a `frc { }` block (GradleRIO 2027 has none).
+//   def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
+//   deployArtifact.jvmArgs.add("--add-opens=java.base/jdk.internal.vm=ALL-UNNAMED")
+//   deployArtifact.jvmArgs.add("--add-opens=java.base/java.lang=ALL-UNNAMED")
 //
 // Note the differences from 2026: the target type is `SystemCore`, not `RoboRIO`, and the deploy
 // directory is /home/systemcore/deploy, not /home/lvuser/deploy. The robot program runs as the

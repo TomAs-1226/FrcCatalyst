@@ -323,6 +323,31 @@ public class LinearMechanism extends CatalystMechanism {
     }
 
     /**
+     * Continuously track a position that can change every loop (meters) - for a setpoint that is
+     * computed rather than fixed, such as the waypoint a
+     * {@link frc.lib.catalyst.placement.reach.ReachRunner} currently wants. Unlike
+     * {@link #goTo(double)} (one fixed setpoint, then it ends), the target is re-read from
+     * {@code metersSupplier} each loop and the command runs until something ends it. The elevator
+     * keeps holding the last target afterwards.
+     *
+     * <p>The value is clamped to the configured travel. A supplier that returns NaN is ignored for
+     * that loop and the previous target stands.
+     *
+     * @since 2.5.0
+     */
+    public CatalystCommand track(DoubleSupplier metersSupplier) {
+        return run(() -> {
+            double wanted = metersSupplier.getAsDouble();
+            if (Double.isNaN(wanted)) {
+                return;
+            }
+            setpointMeters = Math.clamp(wanted, config.minPosition, config.maxPosition);
+            motor.setMotionMagicPosition(metersToRotations(setpointMeters));
+            setState("Track");
+        }).withName(name + ".Track");
+    }
+
+    /**
      * Command to move to a named position using Motion Magic.
      * @throws IllegalArgumentException if the position name is not defined
      */

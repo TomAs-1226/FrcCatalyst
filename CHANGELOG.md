@@ -41,6 +41,33 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   without a commanded release is latched as LOST and counted as a drop. `HandoffCore` sequences a
   transfer between two mechanisms with per-phase timeouts, a bounded re-seat retry, and distinct
   outcomes for timed out, jammed and lost. `PieceInventory` counts pieces across stations.
+- **A collision-free move as one command.** `ReachCommands.moveTo(runner, goal, trackers...)` plans
+  when the command starts, runs each mechanism's tracking command against the runner's setpoints,
+  and ends when the move arrives or is refused; `moveToOrElse` runs a follow-up only if it arrived.
+  `LinearMechanism.track(DoubleSupplier)` is new so an elevator can follow a computed setpoint the
+  way `RotationalMechanism.track` already lets an arm.
+- **`RollerMechanism.getVelocity()`**, the measured roller speed. `getSpeed()` is the voltage being
+  applied, which does not drop when a piece loads the roller, so the sensorless pickup signal had
+  nothing to read.
+
+### Fixed
+
+- **A source build never found the WPILib install on macOS or Linux**
+  ([#39](https://github.com/TomAs-1226/FrcCatalyst/issues/39)). The probe for the installer's local
+  Maven repository only knew the Windows layout, and `example/` did not list the alpha-7 folder on
+  any platform, so offline builds fell back to the network. Both builds now share
+  `gradle/wpilib-home.gradle`, which looks where WPILib's own template does on each platform and
+  takes every `2027*` install it finds. Checked on Windows, where both projects now resolve the
+  alpha-7 and alpha-6 installs; the macOS and Linux paths are from WPILib's template and were not
+  run.
+- **The installation guide's JVM-flags snippet did not configure on GradleRIO alpha-7**
+  ([#38](https://github.com/TomAs-1226/FrcCatalyst/issues/38)). It used the `frc { }` extension,
+  which alpha-7 renamed; the guide and the example's recorded deploy block now use the deploy
+  artifact, as working alpha-7 robot projects do. The stated Gradle floor for robot projects is
+  9.4.1, the wrapper WPILib's template ships, where the docs said 9.7.
+- **`RotationalMechanism.track` passed a NaN target to the motor.** `Math.clamp` returns NaN for a
+  NaN input, so a supplier that briefly had no answer sent a NaN Motion Magic target. The loop is
+  now skipped and the previous target stands.
 
 ## [2.0.1] — 2026-11-19 — Ready for new teams
 

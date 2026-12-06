@@ -22,8 +22,8 @@ Add FrcCatalyst to your WPILib robot project.
 ## Prerequisites
 
 - **WPILib 2027 alpha** installed ([download](https://github.com/wpilibsuite/allwpilib/releases)).
-  Catalyst 2.x targets `2027.0.0-alpha-7`; the 2027 toolchain ships **Java 25**, and Gradle 9.7 or
-  later is required to read it. Gradle 8.x fails with `Unsupported class file major version 69`.
+  Catalyst 2.x targets `2027.0.0-alpha-7`; the 2027 toolchain ships **Java 25**, and robot projects
+  need Gradle 9.4.1 or later, the wrapper WPILib's alpha-7 template ships. Gradle 8.x fails with `Unsupported class file major version 69`.
 - A **Limelight Systemcore** running the matching OS beta. The library and the OS are versioned
   together — see [Systemcore & WPILib 2027](../advanced/systemcore) before flashing anything.
 - A **GradleRIO robot project** (created via the WPILib project generator).
@@ -153,16 +153,21 @@ WPILib — naming no class of yours, at whatever moment a driver first pressed a
 --add-opens java.base/java.lang=ALL-UNNAMED
 ```
 
-In `build.gradle`:
+In `build.gradle`, after the template's `def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava`
+line:
 
 ```groovy
-frc {
-    jvmArgs.addAll([
-        "--add-opens", "java.base/jdk.internal.vm=ALL-UNNAMED",
-        "--add-opens", "java.base/java.lang=ALL-UNNAMED",
-    ])
-}
+def catalystJvmArgs = [
+    "--add-opens", "java.base/jdk.internal.vm=ALL-UNNAMED",
+    "--add-opens", "java.base/java.lang=ALL-UNNAMED",
+]
+deployArtifact.jvmArgs.addAll(catalystJvmArgs)              // on the robot
+application.applicationDefaultJvmArgs += catalystJvmArgs    // simulateJava / run
+test { jvmArgs catalystJvmArgs }                            // unit tests
 ```
+
+The robot's flags belong on the Systemcore deploy artifact, not in a `frc { }` block: GradleRIO 2027
+alpha-7 has no `frc` extension (it is `wpilib`), and the block fails with `Could not find method frc()`.
 
 {: .warning }
 > **Both are needed, and the second only appears once the first is fixed.** `jdk.internal.vm` gets

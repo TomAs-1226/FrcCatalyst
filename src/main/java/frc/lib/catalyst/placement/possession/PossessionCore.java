@@ -72,6 +72,21 @@ public final class PossessionCore {
         public static Config defaults() {
             return new Config(0.6, 0.06, 0.10, 0.5);
         }
+
+        /** These settings with a different share of weighted evidence needed to confirm a piece. */
+        public Config withConfirmThreshold(double threshold) {
+            return new Config(threshold, confirmDwellSeconds, absentDwellSeconds, releaseSeconds);
+        }
+
+        /** These settings with different dwell times for confirming a piece and for calling it gone. */
+        public Config withDwell(double confirmSeconds, double absentSeconds) {
+            return new Config(confirmThreshold, confirmSeconds, absentSeconds, releaseSeconds);
+        }
+
+        /** These settings with a different time a release takes when no sensor can watch it. */
+        public Config withBlindRelease(double seconds) {
+            return new Config(confirmThreshold, confirmDwellSeconds, absentDwellSeconds, seconds);
+        }
     }
 
     private enum Intent { IDLE, INTAKE, RELEASE }

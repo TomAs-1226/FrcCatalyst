@@ -1,0 +1,62 @@
+// Finds the local Maven repositories the WPILib installer leaves on disk, so a source build can
+// resolve WPILib without a network - at an event, that is the difference between building and not.
+//
+// The installer puts them somewhere different on each platform, and WPILib's own project template
+// is the authority on where:
+//
+//   Windows  %PUBLIC%\wpilib\<year>
+//   macOS    ~/.wpilib/<year>
+//   Linux    $XDG_DATA_HOME/wpilib/<year>, which defaults to ~/.local/share/wpilib/<year>
+//
+// Catalyst used to probe only the Windows layout (and ~/wpilib, which is none of them), so on macOS
+// and Linux the probe silently found nothing and every artifact came from frcmaven (#39). ~/wpilib
+// is still looked at, for anyone who worked around that with a symlink.
+//
+// <year> is named for the alpha the installer was cut from, not the one it contains - alpha-6
+// installs to `2027_alpha5` - so rather than list names and fall behind at every release, this
+// takes every `2027*` folder that has a `maven` directory, newest name first. A repository only
+// ever offers the exact versions it holds, so an extra one costs nothing.
+//
+// Applied by both the root project and `example`, which declares its own repository list.
+
+import org.gradle.internal.os.OperatingSystem
+
+ext.wpilibLocalMavens = { ->
+    def os = OperatingSystem.current()
+    String home = System.getProperty('user.home')
+    List<File> roots = []
+    if (os.isWindows()) {
+        roots << new File(System.getenv('PUBLIC') ?: 'C:/Users/Public', 'wpilib')
+    } else if (os.isMacOsX()) {
+        roots << new File(home, '.wpilib')
+    } else {
+        String xdg = System.getenv('XDG_DATA_HOME')
+        String data = (xdg && new File(xdg).isAbsolute()) ? xdg : new File(home, '.local/share').path
+        roots << new File(data, 'wpilib')
+    }
+    roots << new File(home, 'wpilib')
+
+    List<File> found = []
+    roots.unique { it.absolutePath }.each { File root ->
+        File[] years = root.listFiles({ File f -> f.isDirectory() && f.name.startsWith('2027') } as FileFilter)
+        if (years != null) {
+            years.sort { a, b -> b.name <=> a.name }.each { File year ->
+                File maven = new File(year, 'maven')
+                if (maven.isDirectory()) {
+                    found << maven
+                }
+            }
+        }
+    }
+    return found
+}
+
+// Adds each one to a `repositories { }` block: `addWpilibLocalMavens(delegate)`.
+ext.addWpilibLocalMavens = { repos ->
+    wpilibLocalMavens().eachWithIndex { File dir, int i ->
+        repos.maven {
+            name = i == 0 ? 'frcHome' : "frcHome${i + 1}"
+            url = dir
+        }
+    }
+}

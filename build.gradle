@@ -68,25 +68,15 @@ ext {
     limelightVersion = '2.0.0-beta9-alpha7'
 }
 
+apply from: "$rootDir/gradle/wpilib-home.gradle"
+
 repositories {
     mavenLocal()
     mavenCentral()
 
-    // Local WPILib installation (only used when available, e.g. developer machines).
-    // The 2027 installer lands in a folder named for the alpha it was cut from, not the alpha it
-    // contains - alpha-6 installs to `2027_alpha5`. Probe the known names rather than guessing one.
-    String userHome = System.getProperty('user.home')
-    String publicFolder = System.getenv('PUBLIC') ?: 'C:\\Users\\Public'
-    ['wpilib/2027_alpha7/maven', 'wpilib/2027/maven', 'wpilib/2027_alpha5/maven', 'wpilib/2027_alpha1/maven'].each { rel ->
-        [new File(publicFolder, rel), new File(userHome, rel)].each { dir ->
-            if (dir.exists()) {
-                maven {
-                    name 'frcHome'
-                    url dir
-                }
-            }
-        }
-    }
+    // Local WPILib installation (only used when available, e.g. developer machines). Where the
+    // installer puts it differs by platform; gradle/wpilib-home.gradle knows where to look.
+    addWpilibLocalMavens(delegate)
 
     // WPILib remote. 2027 alphas are published to `development`, not `release`.
     maven { url "https://frcmaven.wpi.edu/artifactory/development/" }

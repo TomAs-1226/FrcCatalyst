@@ -143,6 +143,17 @@ public class RollerMechanism extends CatalystMechanism {
         return motor.getAppliedVoltage() / 12.0;
     }
 
+    /**
+     * Measured roller velocity in rotations per second, after the gear ratio. This is what the
+     * motor's sensor reports, unlike {@link #getSpeed()}, which is the voltage being applied - so
+     * this is the one that drops when a game piece loads the roller.
+     *
+     * @since 2.5.0
+     */
+    public double getVelocity() {
+        return motor.getVelocity();
+    }
+
     /** Get current draw in amps. */
     public double getCurrent() {
         return motor.getStatorCurrent();

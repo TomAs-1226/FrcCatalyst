@@ -173,7 +173,7 @@ command scheduled throws from inside WPILib. Both flags are needed, and the seco
 once the first is fixed. Full detail in
 [Systemcore & WPILib 2027](https://tomas-1226.github.io/FrcCatalyst/advanced/systemcore.html).
 
-Also required: Java 25 and Gradle 9.7 or later.
+Also required: Java 25 and Gradle 9.4.1 or later (the wrapper WPILib's alpha-7 template ships).
 
 ## Quick Start
 
@@ -267,7 +267,7 @@ Say which versions you are on: **Catalyst, WPILib, Phoenix 6 and the Systemcore 
 
 The 2027 port. Commands v3, Java 25, five CAN buses, and a control system that reports on itself.
 
-**Required:** two JVM flags (see above), Java 25, Gradle 9.7+, and Systemcore OS beta 14. CTRE
+**Required:** two JVM flags (see above), Java 25, Gradle 9.4.1+, and Systemcore OS beta 14. CTRE
 devices also need a Phoenix 6 release for alpha-7, which does not exist yet.
 
 New because the platform is new:
@@ -1319,7 +1319,7 @@ Catalyst 2.0.0 (`v2.0.0`), the 2.x line on `main`:
 | WPILib | 2027.0.0-alpha-7 |
 | Systemcore OS | beta 14 (`limelightosr-2027.0.0-beta14-210`) |
 | Java | 25 |
-| Gradle | 9.7+ |
+| Gradle | 9.4.1+ |
 | CTRE Phoenix 6 | 26.70.0-alpha-2, published 2026-09-18: **requires 26.70.x device firmware** |
 | PathPlanner | 2027.0.0-alpha-4.1; optional `compileOnly`, Commands v2 bridge included |
 | LimelightLib | 2.0.0-beta9-alpha7 |
