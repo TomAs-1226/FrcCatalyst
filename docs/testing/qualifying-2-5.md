@@ -148,6 +148,6 @@ GradleRIO 2027 ships only in the WPILib installer.
 
 Remove the "not released" and "not run on a robot" warnings from the 2.5.0 pages, replacing each with what was
 measured; put the measured numbers in the CHANGELOG entries that now say "not run on a robot"; then cut the
-release with `devtools release FrcCatalyst 2.5.0`. On the same commit, replace `docs/assets/banner.svg` with
-`docs/assets/banner-horizon.svg`, changing its version badge from "IN DEVELOPMENT" to the released version, so
-`docs/tools/versions.test.mjs` passes.
+release with `devtools release FrcCatalyst 2.5.0`. On the same commit, change the version chip in `docs/assets/banner.svg` and the tag in
+`docs/_includes/hero3d.html` to 2.5.0 and drop their "in development" notes, so `docs/tools/versions.test.mjs`
+passes.

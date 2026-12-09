@@ -21,7 +21,8 @@ Console, a tool page, or a future one.
 
 ## What this is
 
-The identity is the launch material — `docs/assets/banner.svg` and `docs/assets/release-2.0.svg` —
+The identity is the launch material — the 2.0 banner (now the Horizon banner, `docs/assets/banner.svg`)
+and `docs/assets/release-2.0.svg` —
 turned into reusable tokens and primitives. Every colour, size, corner and curve in
 [`docs/assets/identity.css`](assets/identity.css) is taken from those two drawings, or from the
 Bezel and Detent tools, and nothing is invented at a call site. `docs/assets/motion.js` carries the

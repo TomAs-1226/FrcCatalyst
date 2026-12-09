@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="FrcCatalyst Banner" width="100%"/>
+  <img src="docs/assets/banner.svg" alt="FrcCatalyst Horizon: 2.0.1 installs today, Horizon 2.5.0 in development" width="100%"/>
 </p>
 
 <p align="center">
@@ -303,10 +303,6 @@ Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aa
 `robot.jar` had the same SHA-256 across a clean rebuild.
 
 ## In development: Catalyst Horizon (2.5.0)
-
-<p align="center">
-  <img src="docs/assets/banner-horizon.svg" alt="Catalyst Horizon" width="100%"/>
-</p>
 
 > **Catalyst Horizon (2.5.0) is not released.** It is on `main` and builds only from source. The
 > published vendordep installs 2.0.1, which has none of what follows; 2.0.1's source is the `v2.0.1`

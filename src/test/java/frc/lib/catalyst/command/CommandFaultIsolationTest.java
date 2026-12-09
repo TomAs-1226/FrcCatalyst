@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import frc.lib.catalyst.core.CatalystFaults;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -127,19 +128,31 @@ class CommandFaultIsolationTest {
         // A forked child runs its first loop on top of its parent. Cancelling the group from
         // there used to leave the parent's body running: it started the remaining members, and
         // nothing ever cancelled them.
+        // Members of a parallel group start together, and their order inside that first loop is the
+        // scheduler's to choose: on one machine the claw's first loop can come just before the lift
+        // throws. That is fine. What must not happen is any claw loop after the failure.
         Mech claw = new Mech("claw");
-        AtomicInteger clawTicks = new AtomicInteger();
+        AtomicBoolean liftFailed = new AtomicBoolean();
+        AtomicInteger clawTicksAfterFailure = new AtomicInteger();
         List<Boolean> ends = new ArrayList<>();
+        Command lift = Commands.run(() -> {
+            liftFailed.set(true);
+            throw new IllegalStateException("liftH hit a null sensor frame");
+        }).withName("liftH");
         Command root = Commands.parallel(
-                throwsOn(1, "liftH"),
-                Commands.run(clawTicks::incrementAndGet, claw).withName("clawH"))
+                lift,
+                Commands.run(() -> {
+                    if (liftFailed.get()) {
+                        clawTicksAfterFailure.incrementAndGet();
+                    }
+                }, claw).withName("clawH"))
                 .withName("stowH").finallyDo(ends::add);
         scheduleBystanders();
         scheduler.schedule(root);
 
         assertDoesNotThrow(() -> run(6));
 
-        assertEquals(0, clawTicks.get(), "the claw command was started after the lift had failed");
+        assertEquals(0, clawTicksAfterFailure.get(), "the claw command ran after the lift had failed");
         assertTrue(scheduler.getRunningCommandsFor(claw).isEmpty(), "and was left holding the claw");
         assertFalse(scheduler.isScheduledOrRunning(root));
         assertEquals(1, CatalystFaults.of("Command stowH").count());

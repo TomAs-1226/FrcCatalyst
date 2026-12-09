@@ -190,9 +190,10 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   Pages that still called 2.0.0 the final release, or said the vendordep installs it, now say 2.0.1;
   examples that named methods which do not exist (`getModuleStates`, a four-argument SysId config, a
   system check that built a command every loop) are fixed; the agent port in the motor-history page is
-  9010; and every page that describes Horizon work says it is not released. `docs/assets/banner-horizon.svg`
-  is Horizon's banner; it replaces `banner.svg` when 2.5.0 is released, because `versions.test.mjs` holds
-  `banner.svg` to the version the vendordep installs.
+  9010; and every page that describes Horizon work says it is not released. `docs/assets/banner.svg`
+  is Horizon's: the word rising over a planet's rim. Its version chip still says 2.0.1, the version the
+  vendordep installs, which `versions.test.mjs` checks; the line under it says Horizon 2.5.0 is in
+  development.
 
 - **What a mechanism holds is published, when asked.** `PossessionCore.publishAs("Intake")` writes
   each decision under `/Catalyst/Possession/Intake/`: `State`, `Holding`, `Confidence`, `Degraded`,

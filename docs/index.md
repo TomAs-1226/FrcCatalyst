@@ -107,7 +107,7 @@ and a Phoenix alpha, so expect to re-check a pin when any of them moves.
 
 ## In development: Catalyst Horizon (2.5.0)
 
-![Catalyst Horizon]({{ '/assets/banner-horizon.svg' | relative_url }})
+![Catalyst Horizon]({{ '/assets/banner.svg' | relative_url }})
 
 {: .warning }
 > **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1, which has

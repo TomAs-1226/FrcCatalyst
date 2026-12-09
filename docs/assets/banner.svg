@@ -1,16 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FrcCatalyst 2.0 — different computer, same library. A swerve robot following an autonomous trajectory. WPILib 2027, Limelight Systemcore and Commands v3. Version 2.0.1.">
-  <title>FrcCatalyst 2.0</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FrcCatalyst Horizon. Version 2.0.1 installs today; Horizon, the 2.5.0 line, is in development. The word Horizon rising over the curved edge of a planet, with light breaking over the rim. Plan the reach, place the piece, keep the loop alive. WPILib 2027, Systemcore, Commands v3.">
+  <title>FrcCatalyst Horizon</title>
 
   <!--
-    A swerve chassis on an auto trajectory, because an FRC team reads that in half a second. An
-    earlier draft put a velocity profile here: true - the library does produce one - but nobody can
-    tell what an abstract curve is without being told, and a graphic that needs a caption has already
-    failed.
+    Horizon's banner: the line's name set as a poster, rising over the edge of a planet. The planet is
+    drawn over the letters, so its rim is what cuts them, higher in the middle than at the ends; the
+    light breaks over that rim behind the middle of the word. The wordmark, the bolt and the colours
+    are banner.svg's, so the two read as one library.
 
-    The robot is built the way one actually looks from above: bumpers as a ring around the frame with
-    the front face lighter, four module mounts at the corners, and the wheels turned off the chassis
-    axis. That last part is the point of a swerve - the chassis holds its heading while the modules
-    do the steering.
+    The version chip names what the published vendordep installs, which docs/tools/versions.test.mjs
+    checks: 2.0.1 until 2.5.0 is released. The line under it says Horizon is in development. On release
+    day the chip becomes 2.5.0 and the line goes (see docs/testing/qualifying-2-5.md).
   -->
   <defs>
     <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1">
@@ -18,148 +17,100 @@
       <stop offset="55%" stop-color="#101116"/>
       <stop offset="100%" stop-color="#08090b"/>
     </linearGradient>
-    <radialGradient id="keyLight" cx="76%" cy="46%" r="50%">
-      <stop offset="0%" stop-color="#e94560" stop-opacity="0.19"/>
-      <stop offset="45%" stop-color="#e94560" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="rimLight" cx="16%" cy="16%" r="52%">
+    <radialGradient id="rimLight" cx="10%" cy="8%" r="50%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.07"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-
-    <!-- The trajectory bleeds off the left edge rather than beginning at a point on the canvas, so
-         the robot reads as part-way through a route instead of at the start of a short one. -->
-    <linearGradient id="traj" gradientUnits="userSpaceOnUse" x1="-20" y1="0" x2="992" y2="0">
-      <stop offset="0%" stop-color="#e94560" stop-opacity="0"/>
-      <stop offset="28%" stop-color="#e94560" stop-opacity="0.40"/>
-      <stop offset="68%" stop-color="#ff5d76" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="#ff6b81" stop-opacity="1"/>
-    </linearGradient>
-    <linearGradient id="trajGlow" gradientUnits="userSpaceOnUse" x1="-20" y1="0" x2="992" y2="0">
-      <stop offset="0%" stop-color="#e94560" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#ff5d76" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#ff5d76" stop-opacity="0.42"/>
-    </linearGradient>
-
-    <filter id="softGlow" x="-30%" y="-200%" width="160%" height="500%">
-      <feGaussianBlur stdDeviation="9"/>
-    </filter>
-    <filter id="tightGlow" x="-30%" y="-200%" width="160%" height="500%">
-      <feGaussianBlur stdDeviation="3"/>
-    </filter>
-    <filter id="drop" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="11"/>
-    </filter>
-
-    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#e94560" stop-opacity="0.85"/>
+    <!-- The dawn: wide and low, centred where the light breaks the rim. -->
+    <radialGradient id="dawn" gradientUnits="userSpaceOnUse" cx="600" cy="252" r="640"
+                    gradientTransform="translate(600 252) scale(1 0.34) translate(-600 -252)">
+      <stop offset="0%" stop-color="#ff5d76" stop-opacity="0.62"/>
+      <stop offset="22%" stop-color="#e94560" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#e94560" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="word" x1="0" y1="140" x2="0" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#ffdbe1"/>
+      <stop offset="100%" stop-color="#ff6b81"/>
     </linearGradient>
+    <linearGradient id="planet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d0e12"/>
+      <stop offset="8%" stop-color="#0a0b0e"/>
+      <stop offset="100%" stop-color="#060709"/>
+    </linearGradient>
+    <!-- The rim: brightest under the dawn, fading towards the ends. -->
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
+      <stop offset="0%" stop-color="#e94560" stop-opacity="0.05"/>
+      <stop offset="30%" stop-color="#ff5d76" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#ffe3e8" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#ff5d76" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="flare" gradientUnits="userSpaceOnUse" cx="600" cy="251" r="34">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#ffd0d8" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#ff5d76" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff92a3" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ff92a3" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <clipPath id="frame"><rect width="1200" height="340" rx="18"/></clipPath>
   </defs>
 
-  <rect width="1200" height="340" rx="18" fill="url(#ground)"/>
-  <rect width="1200" height="340" rx="18" fill="url(#keyLight)"/>
-  <rect width="1200" height="340" rx="18" fill="url(#rimLight)"/>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="340" fill="url(#ground)"/>
+    <rect width="1200" height="340" fill="url(#rimLight)"/>
+    <rect width="1200" height="340" fill="url(#dawn)"/>
 
-  <!-- Kept subtle and oversized: it gives the right half depth without asking to be read. -->
-  <text x="1168" y="318" text-anchor="end"
-        font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="250" font-weight="700"
-        letter-spacing="-13" fill="#ffffff" fill-opacity="0.032">2.0</text>
-
-  <g clip-path="inset(0 round 18)">
-    <!-- Two glow passes rather than one: a wide soft haze for the bloom and a tight one right on the
-         line, which is what stops it reading as a blurred smear near the robot. -->
-    <path id="route" d="M-20 320 C180 318 320 306 430 280 C540 254 600 214 720 196 C830 180 906 178 992 160"
-          fill="none" stroke="url(#trajGlow)" stroke-width="10" stroke-linecap="round" filter="url(#softGlow)"/>
-    <use href="#route" stroke="url(#trajGlow)" stroke-width="4" filter="url(#tightGlow)"/>
-    <use href="#route" stroke="url(#traj)" stroke-width="3.2"/>
-
-    <!-- Sampled poses along the route, fading back down it. -->
-    <g fill="#ff8fa0">
-      <circle cx="120" cy="317" r="2.6" fill-opacity="0.16"/>
-      <circle cx="300" cy="301" r="2.8" fill-opacity="0.28"/>
-      <circle cx="430" cy="280" r="3"   fill-opacity="0.42"/>
-      <circle cx="578" cy="228" r="3.2" fill-opacity="0.58"/>
-      <circle cx="720" cy="196" r="3.4" fill-opacity="0.74"/>
-      <circle cx="862" cy="177" r="3.4" fill-opacity="0.88"/>
+    <!-- A few stars, kept clear of the type. -->
+    <g fill="#ffffff">
+      <circle cx="1046" cy="128" r="0.9" fill-opacity="0.35"/>
+      <circle cx="1132" cy="118" r="1.1" fill-opacity="0.45"/>
+      <circle cx="96" cy="134" r="0.8" fill-opacity="0.3"/>
+      <circle cx="560" cy="44" r="0.8" fill-opacity="0.25"/>
+      <circle cx="716" cy="70" r="0.7" fill-opacity="0.3"/>
+      <circle cx="884" cy="38" r="0.9" fill-opacity="0.3"/>
     </g>
 
-    <!-- Where it is going. -->
-    <path d="M992 160 C1044 148 1096 140 1152 136"
-          fill="none" stroke="#ff5d76" stroke-opacity="0.5" stroke-width="2.6"
-          stroke-linecap="round" stroke-dasharray="2 11"/>
-    <circle cx="1152" cy="136" r="5.5" fill="none" stroke="#ff8fa0" stroke-width="2" stroke-opacity="0.75"/>
+    <!-- The word, rising. The planet below is drawn over it, and its rim does the cutting. -->
+    <text x="600" y="292" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
+          font-size="196" font-weight="800" letter-spacing="-3" fill="url(#word)">HORIZON</text>
 
-    <!-- The robot. -->
-    <g transform="translate(992 160) rotate(-14)">
-      <!-- Contact shadow, so it sits on the carpet instead of floating over it. -->
-      <rect x="-56" y="-44" width="112" height="92" rx="16" fill="#000000" fill-opacity="0.55" filter="url(#drop)"/>
+    <!-- The planet, its rim, and the light breaking over it. -->
+    <circle cx="600" cy="4252" r="4000" fill="url(#planet)"/>
+    <circle cx="600" cy="4252" r="4000" fill="none" stroke="url(#rim)" stroke-width="7" filter="url(#soft)"/>
+    <circle cx="600" cy="4252" r="4000" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+    <circle cx="600" cy="251" r="34" fill="url(#flare)"/>
+    <rect x="360" y="251" width="480" height="1.4" fill="url(#streak)"/>
 
-      <!-- Bumpers: a ring around the frame, which is the silhouette everyone recognises. Darker than
-           the accent so it frames the robot instead of becoming the brightest thing on the card. -->
-      <rect x="-58" y="-48" width="116" height="96" rx="15"
-            fill="none" stroke="#8e2739" stroke-width="7.5"/>
-      <!-- Front face in the full accent, so heading is legible without the arrow doing all the work. -->
-      <path d="M43 -48 h0 a15 15 0 0 1 15 15 v66 a15 15 0 0 1 -15 15 h0"
-            fill="none" stroke="#ff5d76" stroke-width="7.5" stroke-linecap="butt"/>
-
-      <!-- Frame, with a light top edge picking up the same rim light as the card. -->
-      <rect x="-52" y="-42" width="104" height="84" rx="9" fill="#14151a" stroke="#3d404a" stroke-width="1.4"/>
-      <path d="M-45 -41.3 h90" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.4" stroke-linecap="round"/>
-
-      <!-- Four modules: a fixed mount at each corner, wheel turned off the chassis axis. -->
-      <g>
-        <g transform="translate(-32 -27)">
-          <rect x="-13" y="-11" width="26" height="22" rx="5" fill="#1e2127" stroke="#474a53" stroke-width="1.2"/>
-          <g transform="rotate(-24)"><rect x="-12" y="-4.5" width="24" height="9" rx="4.5" fill="#0c0d11" stroke="#82858f" stroke-width="1.3"/></g>
-        </g>
-        <g transform="translate(32 -27)">
-          <rect x="-13" y="-11" width="26" height="22" rx="5" fill="#1e2127" stroke="#474a53" stroke-width="1.2"/>
-          <g transform="rotate(-24)"><rect x="-12" y="-4.5" width="24" height="9" rx="4.5" fill="#0c0d11" stroke="#82858f" stroke-width="1.3"/></g>
-        </g>
-        <g transform="translate(-32 27)">
-          <rect x="-13" y="-11" width="26" height="22" rx="5" fill="#1e2127" stroke="#474a53" stroke-width="1.2"/>
-          <g transform="rotate(-24)"><rect x="-12" y="-4.5" width="24" height="9" rx="4.5" fill="#0c0d11" stroke="#82858f" stroke-width="1.3"/></g>
-        </g>
-        <g transform="translate(32 27)">
-          <rect x="-13" y="-11" width="26" height="22" rx="5" fill="#1e2127" stroke="#474a53" stroke-width="1.2"/>
-          <g transform="rotate(-24)"><rect x="-12" y="-4.5" width="24" height="9" rx="4.5" fill="#0c0d11" stroke="#82858f" stroke-width="1.3"/></g>
-        </g>
-      </g>
-
-      <!-- Hub: the point the pose is reported about. No arrow - once the front bumper is the only
-           lit face, an arrow on the deck is saying the same thing twice, and filled and centred it
-           reads as a play button. Real robots do not have one painted on either. -->
-      <circle cx="0" cy="0" r="3" fill="#82858f"/>
-    </g>
+    <!-- On the dark side: what it is for, and what it runs on. -->
+    <text x="56" y="314" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17"
+          font-weight="600" fill="#e6e7ea">Plan the reach. Place the piece. Keep the loop alive.</text>
+    <text x="1144" y="314" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
+          font-size="14" font-weight="500" fill="#83858d">WPILib 2027 · Systemcore · Commands v3</text>
   </g>
 
-  <!-- The mark -->
-  <g transform="translate(76 84) scale(2.5)">
+  <!-- The wordmark, at a size that holds its own against the word. -->
+  <g transform="translate(50 32) scale(1.9)">
     <path d="M13.5 2 5 13h5l-1.5 9L19 10h-5.5z" fill="#e94560"/>
   </g>
-
-  <text x="138" y="124" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="62">
-    <tspan font-weight="200" letter-spacing="-1.8" fill="#8d8f97">Frc</tspan><tspan
-           font-weight="700" letter-spacing="-2.6" fill="#ffffff">Catalyst</tspan><tspan
-           font-weight="200" letter-spacing="-1.8" fill="#ff5d76" dx="18">2.0</tspan>
+  <text x="100" y="74" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="44">
+    <tspan font-weight="200" letter-spacing="-1.3" fill="#8d8f97">Frc</tspan><tspan
+           font-weight="700" letter-spacing="-1.8" fill="#ffffff">Catalyst</tspan>
   </text>
 
-  <rect x="140" y="146" width="300" height="1.5" fill="url(#hair)"/>
-
-  <text x="139" y="184" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
-        font-size="25" font-weight="600" fill="#e6e7ea">Different computer, same library.</text>
-
-  <text x="140" y="212" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
-        font-size="15" font-weight="500" fill="#83858d">WPILib 2027 alpha-7 · Systemcore image 14 · Commands v3</text>
-
-  <!-- Version, and the alpha said out loud: one that looks like a release gets deployed like one. -->
-  <g transform="translate(140 240)">
+  <!-- What installs today, and Horizon's state said out loud: one that looks like a release gets deployed like one. -->
+  <g transform="translate(1004 40)">
     <rect width="140" height="30" rx="15" fill="#e94560" fill-opacity="0.14" stroke="#e94560" stroke-opacity="0.6"/>
-    <circle cx="19" cy="15" r="4" fill="#ff5d76"/>
+    <circle cx="19" cy="15" r="4" fill="#ffbf63"/>
     <text x="33" y="20" font-family="Consolas, ui-monospace, monospace" font-size="13" font-weight="600" fill="#ff92a3">2.0.1</text>
   </g>
-  <text x="300" y="260" font-family="Consolas, ui-monospace, monospace" font-size="11" font-weight="700"
-        letter-spacing="1.6" fill="#6b6d75">BETA · ON JITPACK</text>
+  <text x="1144" y="90" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="700" letter-spacing="1.6" fill="#6b6d75">HORIZON 2.5.0 IN DEVELOPMENT</text>
 </svg>
