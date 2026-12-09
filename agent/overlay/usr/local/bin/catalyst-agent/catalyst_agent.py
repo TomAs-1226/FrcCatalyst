@@ -43,6 +43,7 @@ import socketserver
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 PORT = 9010
@@ -747,6 +748,194 @@ def motor_history_summary():
     return summary
 
 
+# --------------------------------------------------------------------------- match logs
+
+# The robot program's .wpilog files, for a client that keeps its own copy: Catalyst Linux on the
+# handheld pulls every log over the Ethernet cable between matches and reads it there. A pull is
+# cut short whenever the cable is, so a log is served in parts (`Range: bytes=N-`) and a client
+# resumes from the byte it has. DataLogManager writes to a USB stick when there is one and to the
+# home directory otherwise; each place is listed, and a name found in two is served from the first.
+LOG_DIRS = [d for d in os.environ.get(
+    "CATALYST_LOG_DIRS", os.pathsep.join(["/U/logs", "/V/logs", "/home/systemcore/logs"])).split(os.pathsep) if d]
+LOG_SUFFIX = ".wpilog"
+
+# The run reports CatalystRunReport writes (library 2.5.0 and later): one JSON file a run, newest 30.
+RUNS_DIR = os.environ.get("CATALYST_RUNS_DIR", "/home/systemcore/catalyst/runs")
+
+# A log is copied to the socket in pieces this size, so a 200 MB log never sits in memory.
+STREAM_CHUNK = 64 * 1024
+
+
+def plain_name(name, suffix, prefix=""):
+    """Whether `name` is a bare file name of the kind asked for, and nothing that could leave the folder.
+
+    The name comes off the network. Anything with a separator, a leading dot (`..` included) or a
+    NUL is refused before it gets near a path, rather than resolved and then checked.
+    """
+    return (isinstance(name, str) and 0 < len(name) <= 255
+            and name.startswith(prefix) and name.endswith(suffix) and len(name) > len(prefix + suffix)
+            and not name.startswith(".") and not any(c in name for c in "/\\\x00"))
+
+
+def _regular_files(directory, suffix, prefix=""):
+    """(name, stat) for each regular file in `directory` with that name shape. Links are not followed."""
+    try:
+        entries = list(os.scandir(directory))
+    except OSError:
+        return []
+    out = []
+    for entry in entries:
+        if not plain_name(entry.name, suffix, prefix):
+            continue
+        try:
+            if entry.is_file(follow_symlinks=False):
+                out.append((entry.name, entry.stat(follow_symlinks=False)))
+        except OSError:
+            continue    # gone between the listing and the stat: it is not there
+    return out
+
+
+def list_logs(dirs=None):
+    """Every log the robot has, newest first: name, size, when it last changed, and where it is."""
+    dirs = LOG_DIRS if dirs is None else dirs
+    seen = {}
+    for directory in dirs:
+        for name, st in _regular_files(directory, LOG_SUFFIX):
+            if name not in seen:
+                seen[name] = {"name": name, "bytes": st.st_size, "modifiedAt": st.st_mtime, "dir": directory}
+    logs = sorted(seen.values(), key=lambda e: (e["modifiedAt"], e["name"]), reverse=True)
+    return {"logs": logs, "dirs": [d for d in dirs if os.path.isdir(d)]}
+
+
+def find_log(name, dirs=None):
+    """The path of the log called `name`, or None. Only a plain .wpilog name in a log folder is found."""
+    if not plain_name(name, LOG_SUFFIX):
+        return None
+    for directory in LOG_DIRS if dirs is None else dirs:
+        path = os.path.join(directory, name)
+        if os.path.isfile(path) and not os.path.islink(path):
+            return path
+    return None
+
+
+def parse_range(header, size):
+    """Which part of a `size`-byte file a Range header asks for, as (status, start, end) with end inclusive.
+
+    200 for the whole file: no header, or one this does not understand, which HTTP says to ignore.
+    206 for `bytes=N-` or `bytes=N-M`. 416 when N is at or past the end: the client already has it all.
+    """
+    whole = (200, 0, size - 1)
+    if not header:
+        return whole
+    match = re.fullmatch(r"\s*bytes\s*=\s*(\d+)\s*-\s*(\d*)\s*", header)
+    if not match:
+        return whole
+    start = int(match.group(1))
+    if start >= size:
+        return (416, start, None)
+    end = int(match.group(2)) if match.group(2) else size - 1
+    if end < start:
+        return whole
+    return (206, start, min(end, size - 1))
+
+
+_run_cache = {}
+
+
+def _run_summary(path, st):
+    """The part of a run report a list shows, re-read only when the file changes."""
+    key = (path, st.st_mtime, st.st_size)
+    if key in _run_cache:
+        return _run_cache[key]
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict) or doc.get("kind") != "catalyst-run-report":
+            raise ValueError("not a run report")
+        run_info = doc.get("run") or {}
+        summary = {"schema": doc.get("schema"), "summary": doc.get("summary"),
+                   "startedUtc": run_info.get("startedUtc"), "writtenUtc": run_info.get("writtenUtc"),
+                   "library": run_info.get("library"), "simulation": run_info.get("simulation"),
+                   "opModes": [m.get("name") for m in doc.get("opModes") or [] if isinstance(m, dict)]}
+    except (OSError, ValueError) as exc:
+        summary = {"error": str(exc)}
+    if len(_run_cache) > 64:
+        _run_cache.clear()
+    _run_cache[key] = summary
+    return summary
+
+
+def list_runs(directory=None):
+    """Every run report, newest first, each with its verdict so a client need not fetch them all."""
+    directory = directory or RUNS_DIR
+    files = sorted(_regular_files(directory, ".json", "run-"), key=lambda f: f[0], reverse=True)
+    runs = []
+    for name, st in files:
+        entry = {"name": name, "bytes": st.st_size, "modifiedAt": st.st_mtime}
+        entry.update(_run_summary(os.path.join(directory, name), st))
+        runs.append(entry)
+    return {"runs": runs, "dir": directory, "present": os.path.isdir(directory)}
+
+
+def run_report(name, directory=None):
+    """One run report as the robot program wrote it, or an error with its HTTP status. `latest` is the newest."""
+    directory = directory or RUNS_DIR
+    if name == "latest":
+        files = sorted(_regular_files(directory, ".json", "run-"), key=lambda f: f[0])
+        if not files:
+            return {"error": "no run reports yet - the robot program writes one per run (library 2.5.0+)",
+                    "dir": directory}, 404
+        name = files[-1][0]
+    if not plain_name(name, ".json", "run-"):
+        return {"error": "not a run report name", "name": name}, 404
+    path = os.path.join(directory, name)
+    if os.path.islink(path):
+        return {"error": "no such run report", "name": name}, 404
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        return {"error": "no such run report", "name": name}, 404
+    except (OSError, ValueError) as exc:
+        return {"error": str(exc), "name": name}, 500
+    if not isinstance(doc, dict):
+        return {"error": "not a run report", "name": name}, 500
+    doc["name"] = name
+    return doc, 200
+
+
+def last_run():
+    """The newest run's verdict, for the snapshot: "did anything go wrong last time?" without a second ask."""
+    listing = list_runs()
+    return listing["runs"][0] if listing["runs"] else None
+
+
+# --------------------------------------------------------------------------- what this agent offers
+
+AGENT_VERSION = "2.1.0"
+
+# Every route, and the version of the shape of its reply. A client checks for a route here instead
+# of reading a 404 as "this agent is too old", and a route's number goes up only when a client
+# written for the old shape would read the new one wrongly.
+ROUTES = {
+    "/api/health": 2,
+    "/api/system": 1,
+    "/api/robot": 1,
+    "/api/cameras": 1,
+    "/api/motor-history": 1,
+    "/api/motor-history.csv": 1,
+    "/api/logs": 1,
+    "/api/logs/<name>": 1,
+    "/api/runs": 1,
+    "/api/runs/<name>": 1,
+}
+
+
+def health():
+    return {"ok": True, "agent": "catalyst-agent", "version": AGENT_VERSION, "readOnly": True,
+            "routes": ROUTES, "logDirs": LOG_DIRS, "runsDir": RUNS_DIR}
+
+
 def snapshot():
     return {
         "identity": identity(),
@@ -760,6 +949,7 @@ def snapshot():
         "robotProgram": robot_program(),
         "cameras": cameras(),
         "motorHistory": motor_history_summary(),
+        "lastRun": last_run(),
         "sampledAt": time.time(),
     }
 
@@ -792,15 +982,64 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_file(self, path, download_name):
+        """A file, whole or the part a Range header asks for, copied in pieces.
+
+        The size is taken once when the file is opened. A log still being written grows past it, and
+        the client asks again from where this answer ended.
+        """
+        with open(path, "rb") as f:
+            size = os.fstat(f.fileno()).st_size
+            status, start, end = parse_range(self.headers.get("Range"), size)
+            if status == 416:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.send_header("Content-Length", "0")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                return
+            length = max(0, end - start + 1)
+            self.send_response(status)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(length))
+            self.send_header("Accept-Ranges", "bytes")
+            if status == 206:
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+            self.send_header("Content-Disposition", 'attachment; filename="%s"' % download_name)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            f.seek(start)
+            left = length
+            while left > 0:
+                chunk = f.read(min(STREAM_CHUNK, left))
+                if not chunk:
+                    break       # the file shrank under us; the client sees a short body and resumes
+                self.wfile.write(chunk)
+                left -= len(chunk)
+
     def do_GET(self):
         route = self.path.split("?")[0].rstrip("/") or "/"
         try:
             if route in ("/", "/api", "/api/system"):
                 self._send(snapshot())
             elif route == "/api/health":
-                # A cheap route the Console can use to find out whether the agent is here at all,
-                # without paying for a full sample.
-                self._send({"ok": True, "agent": "catalyst-agent", "version": "2.0.3"})
+                # A cheap route a client can use to find out whether the agent is here at all, and
+                # which routes it has, without paying for a full sample.
+                self._send(health())
+            elif route == "/api/logs":
+                self._send(list_logs())
+            elif route.startswith("/api/logs/"):
+                name = urllib.parse.unquote(route[len("/api/logs/"):])
+                path = find_log(name)
+                if path is None:
+                    self._send({"error": "no such log", "name": name}, status=404)
+                else:
+                    self._send_file(path, name)
+            elif route == "/api/runs":
+                self._send(list_runs())
+            elif route.startswith("/api/runs/"):
+                doc, status = run_report(urllib.parse.unquote(route[len("/api/runs/"):]))
+                self._send(doc, status=status)
             elif route == "/api/robot":
                 self._send(robot_program())
             elif route == "/api/cameras":

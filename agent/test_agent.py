@@ -347,5 +347,193 @@ class Cameras(unittest.TestCase):
         self.assertNotIn("def do_POST", src)
 
 
+class HandheldContract(unittest.TestCase):
+    """The routes Catalyst Linux uses, asked the way the handheld asks them.
+
+    The requests below are the bytes `userland/apps/shell/src/agent.rs` and `logs.rs` in
+    TomAs-1226/CatalystLinux write, and the checks are what that client does with the reply: it reads
+    `logs[].name` and `logs[].bytes`, resumes with `Range: bytes=N-`, and requires a 206 to start at N,
+    takes a 416 as "already whole", and a 404 on `/api/logs` as "agent too old". A change that breaks
+    any of these breaks match logs on every handheld, so it has to fail here first.
+    """
+
+    LOG = bytes(range(256)) * 1200          # 307,200 bytes: more than a few stream chunks
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        import threading
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = cls.tmp.name
+        cls.usb, cls.home, cls.runs = (os.path.join(root, d) for d in ("U-logs", "home-logs", "runs"))
+        for d in (cls.usb, cls.home, cls.runs):
+            os.makedirs(d)
+        cls._write(cls.home, "FRC_20261108_142233_NYROC_Q31.wpilog", cls.LOG, mtime=2000)
+        cls._write(cls.home, "FRC_20261108_120000_NYROC_Q12.wpilog", b"older", mtime=1000)
+        cls._write(cls.usb, "FRC_20261108_120000_NYROC_Q12.wpilog", b"on the stick", mtime=1500)
+        cls._write(cls.home, "notes.txt", b"not a log", mtime=3000)
+        cls._write(cls.home, ".hidden.wpilog", b"hidden", mtime=3000)
+        outside = os.path.join(root, "secret.wpilog")
+        cls._write(root, "secret.wpilog", b"outside the log folders", mtime=3000)
+        try:
+            os.symlink(outside, os.path.join(cls.home, "link.wpilog"))
+        except (OSError, NotImplementedError):
+            pass
+        report = {"kind": "catalyst-run-report", "schema": 1,
+                  "run": {"id": "x", "startedUtc": "2026-11-08T14:20:00Z", "library": "2.5.0", "simulation": False},
+                  "summary": {"verdict": "bugs", "bugs": 1, "failures": 3, "loopOverruns": 2},
+                  "opModes": [{"name": "Teleop"}], "bugs": [{"unit": "Vision", "count": 3}]}
+        cls._write(cls.runs, "run-20261108T142000Z.json", json.dumps(report).encode(), mtime=2000)
+        cls._write(cls.runs, "run-20261107T100000Z.json", b"{broken", mtime=1000)
+
+        cls.patches = [mock.patch.object(agent, "LOG_DIRS", [cls.usb, cls.home]),
+                       mock.patch.object(agent, "RUNS_DIR", cls.runs)]
+        for p in cls.patches:
+            p.start()
+        cls.server = agent.Server(("127.0.0.1", 0), agent.Handler)
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        for p in cls.patches:
+            p.stop()
+        cls.tmp.cleanup()
+
+    @staticmethod
+    def _write(directory, name, data, mtime):
+        path = os.path.join(directory, name)
+        with open(path, "wb") as f:
+            f.write(data)
+        os.utime(path, (mtime, mtime))
+
+    def _raw(self, request):
+        """Send one request as raw bytes; return (status, headers, body) read to the end of the stream."""
+        import socket as sock
+        with sock.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+            s.sendall(request.encode("ascii"))
+            chunks = []
+            while True:
+                b = s.recv(65536)
+                if not b:
+                    break
+                chunks.append(b)
+        raw = b"".join(chunks)
+        head, _, body = raw.partition(b"\r\n\r\n")
+        lines = head.decode("latin-1").split("\r\n")
+        headers = {k.strip().lower(): v.strip() for k, _, v in (l.partition(":") for l in lines[1:])}
+        return int(lines[0].split()[1]), headers, body
+
+    def _json_get(self, path):
+        # agent.rs get_within
+        return self._raw("GET %s HTTP/1.1\r\nHost: 127.0.0.1\r\nAccept: application/json\r\nConnection: close\r\n\r\n" % path)
+
+    def _log_get(self, name, offset=0):
+        # agent.rs download_from: the name percent-encoded except [A-Za-z0-9._-]
+        encoded = "".join(c if c.isascii() and (c.isalnum() or c in "._-") else "%%%02X" % ord(c) for c in name)
+        rng = "Range: bytes=%d-\r\n" % offset if offset > 0 else ""
+        return self._raw("GET /api/logs/%s HTTP/1.1\r\nHost: 127.0.0.1\r\n%sConnection: close\r\n\r\n" % (encoded, rng))
+
+    def test_the_listing_has_the_fields_the_handheld_reads(self):
+        status, headers, body = self._json_get("/api/logs")
+        self.assertEqual(status, 200)
+        self.assertEqual(int(headers["content-length"]), len(body))
+        logs = json.loads(body)["logs"]
+        names = [e["name"] for e in logs]
+        self.assertEqual(names, ["FRC_20261108_142233_NYROC_Q31.wpilog", "FRC_20261108_120000_NYROC_Q12.wpilog"],
+                         "only plain .wpilog files, newest first; no dotfiles, no links, no other files")
+        self.assertEqual(logs[0]["bytes"], len(self.LOG))
+        self.assertEqual(logs[1]["bytes"], len(b"on the stick"), "a name in two folders comes from the first")
+
+    def test_a_whole_log_is_served_as_it_is(self):
+        status, headers, body = self._log_get("FRC_20261108_142233_NYROC_Q31.wpilog")
+        self.assertEqual(status, 200)
+        self.assertEqual(int(headers["content-length"]), len(self.LOG))
+        self.assertEqual(body, self.LOG)
+
+    def test_a_resumed_pull_gets_exactly_the_rest(self):
+        offset = 100_001
+        status, headers, body = self._log_get("FRC_20261108_142233_NYROC_Q31.wpilog", offset)
+        self.assertEqual(status, 206)
+        # logs.rs refuses a part that does not start where its copy ends
+        self.assertTrue(headers["content-range"].startswith("bytes %d-" % offset))
+        self.assertEqual(headers["content-range"], "bytes %d-%d/%d" % (offset, len(self.LOG) - 1, len(self.LOG)))
+        self.assertEqual(int(headers["content-length"]), len(self.LOG) - offset)
+        self.assertEqual(body, self.LOG[offset:])
+
+    def test_a_log_already_whole_is_416(self):
+        status, headers, body = self._log_get("FRC_20261108_142233_NYROC_Q31.wpilog", len(self.LOG))
+        self.assertEqual(status, 416)
+        self.assertEqual(headers["content-range"], "bytes */%d" % len(self.LOG))
+        self.assertEqual(body, b"")
+
+    def test_nothing_outside_the_log_folders_is_served(self):
+        for name in ("../secret.wpilog", "..%2Fsecret.wpilog", "link.wpilog", ".hidden.wpilog",
+                     "notes.txt", "missing.wpilog", "%2E%2E%2Fsecret.wpilog"):
+            status, _, body = self._raw("GET /api/logs/%s HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n" % name)
+            self.assertEqual(status, 404, name)
+            self.assertNotIn(b"outside the log folders", body, name)
+
+    def test_range_parsing(self):
+        self.assertEqual(agent.parse_range(None, 10), (200, 0, 9))
+        self.assertEqual(agent.parse_range("bytes=4-", 10), (206, 4, 9))
+        self.assertEqual(agent.parse_range("bytes=4-6", 10), (206, 4, 6))
+        self.assertEqual(agent.parse_range("bytes=4-99", 10), (206, 4, 9))
+        self.assertEqual(agent.parse_range("bytes=10-", 10)[0], 416)
+        self.assertEqual(agent.parse_range("bytes=-5", 10), (200, 0, 9), "suffix ranges are ignored, not misread")
+        self.assertEqual(agent.parse_range("bytes=0-1,4-5", 10), (200, 0, 9), "multiple ranges are ignored")
+        self.assertEqual(agent.parse_range("items=4-", 10), (200, 0, 9))
+
+    def test_runs_are_listed_newest_first_with_their_verdict(self):
+        status, _, body = self._json_get("/api/runs")
+        self.assertEqual(status, 200)
+        runs = json.loads(body)["runs"]
+        self.assertEqual([r["name"] for r in runs], ["run-20261108T142000Z.json", "run-20261107T100000Z.json"])
+        self.assertEqual(runs[0]["summary"]["verdict"], "bugs")
+        self.assertEqual(runs[0]["opModes"], ["Teleop"])
+        self.assertIn("error", runs[1], "a broken report is listed with its error, not dropped")
+
+    def test_one_run_and_the_latest(self):
+        status, _, body = self._json_get("/api/runs/run-20261108T142000Z.json")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["bugs"][0]["unit"], "Vision")
+        status, _, body = self._json_get("/api/runs/latest")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["name"], "run-20261108T142000Z.json")
+        self.assertEqual(self._json_get("/api/runs/..%2Fsecret.wpilog")[0], 404)
+        self.assertEqual(self._json_get("/api/runs/run-missing.json")[0], 404)
+
+    def test_health_names_every_route_it_serves(self):
+        status, _, body = self._json_get("/api/health")
+        self.assertEqual(status, 200)
+        doc = json.loads(body)
+        self.assertEqual(doc["version"], agent.AGENT_VERSION)
+        self.assertTrue(doc["readOnly"])
+        for route in ("/api/logs", "/api/logs/<name>", "/api/runs", "/api/runs/<name>", "/api/system"):
+            self.assertIn(route, doc["routes"])
+
+    def test_every_route_in_health_answers(self):
+        # A route listed but not served is worse than one not listed: the client trusts the list.
+        for route in agent.ROUTES:
+            path = route.replace("<name>", "latest" if "runs" in route else "FRC_20261108_120000_NYROC_Q12.wpilog")
+            if path in ("/api/system", "/api/robot", "/api/cameras"):
+                continue    # these sample the machine; their serialisation is tested above
+            status, _, _ = self._json_get(path)
+            self.assertNotEqual(status, 500, path)
+            if path != "/api/motor-history" and path != "/api/motor-history.csv":
+                self.assertEqual(status, 200, path)
+
+    def test_the_package_version_matches_the_agent(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "control", "control"),
+                  encoding="utf-8") as f:
+            control = f.read()
+        self.assertIn("Version: %s\n" % agent.AGENT_VERSION, control)
+
+    def test_still_only_gets(self):
+        self.assertEqual([n for n in dir(agent.Handler) if n.startswith("do_")], ["do_GET"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

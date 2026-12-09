@@ -360,7 +360,7 @@ All of that is in `/proc` and `/sys` on the machine already. `agent/` in this re
 optional package that serves it:
 
 ```bash
-cd agent && ./build.sh        # catalyst-agent_2.0.3.ipk
+cd agent && ./build.sh        # catalyst-agent_2.1.0.ipk
 ```
 
 Install it through the Systemcore web UI's package manager. It auto-starts on port 9010 and Console
@@ -376,6 +376,8 @@ sections.
 | Heaviest processes | by CPU and by resident memory |
 | CAN frame counters | errors, drops and restarts — none of which move utilisation |
 | OS build, kernel, uptime | the first question when one robot behaves unlike the one beside it |
+| Match logs (2.1.0) | every `.wpilog` on the robot, served in resumable parts, so a handheld running Catalyst Linux keeps a copy of each match |
+| Run reports (2.1.0) | each run's `CatalystRunReport` with its verdict, so "did anything go wrong last match?" is one request |
 
 It is read-only, and that is a boundary rather than a limitation: Console is read-only by design, and
 an agent that could restart the robot program would put a restart button one mis-click from a driver

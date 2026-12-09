@@ -147,6 +147,21 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   a log; `--json` gives the same as data. Not yet run on a Systemcore, so the path and the write
   timing there are untested.
 
+- **The Systemcore agent serves match logs and run reports (catalyst-agent 2.1.0).** Catalyst Linux
+  on the handheld pulls every `.wpilog` between matches and reads trends from them, but it asked for
+  `/api/logs`, which the agent did not have, so its Logs page said the agent was too old. The routes
+  are written from the handheld's own client: `/api/logs` lists each log's name and size, and
+  `/api/logs/<name>` serves one whole or from a byte on (`Range: bytes=N-`, `206`, `416` when the
+  copy is already whole), so a cable pulled mid-copy resumes instead of starting over. It looks on
+  a USB stick and then in `/home/systemcore/logs`, and serves only a plain `.wpilog` name in those
+  folders. `/api/runs` and `/api/runs/<name>` (and `latest`) serve this release's run reports with
+  their verdict, and `/api/system` carries the newest as `lastRun`. `/api/health` now lists every
+  route with the version of its reply, so a client can stop reading a 404 as "too old". Still
+  read-only: `do_GET` is the only handler. `test_agent.py` replays the handheld's exact requests
+  against a real server, including a resume from byte 100,001 of a 307,200-byte log and seven
+  attempts to reach a file outside the log folders. Tested on a desktop against fixtures, not
+  installed on a Systemcore, so the log folder there is the one WPILib documents, not one observed.
+
 ### Changed
 
 - **A mechanism whose `periodic()` keeps throwing is reported every five seconds, not fifty times a

@@ -28,11 +28,41 @@ page). `/api/motor-history.csv` is one row per device with the totals, for a spr
 can be moved with the `CATALYST_MOTOR_HISTORY` environment variable. Like everything here, it is
 read-only: the robot program owns the file.
 
+## Match logs
+
+`/api/logs` lists every `.wpilog` the robot program has written, newest first: `name`, `bytes`,
+`modifiedAt` and the folder it is in. `/api/logs/<name>` serves one. It looks in `/U/logs` and
+`/V/logs` (a USB stick) and then `/home/systemcore/logs`, which is where `DataLogManager` writes; a
+name in two of them is served from the first. `CATALYST_LOG_DIRS` (separated by `:`) changes the list.
+
+Catalyst Linux on the handheld pulls every log over the Ethernet cable between matches, and a cable
+is pulled out mid-copy all the time, so a log is served in parts: `Range: bytes=N-` answers `206`
+with the rest from byte N, `416` when the client already has it all, and a plain request gets the
+whole file. A log still being written is served up to its size when the request arrived, and the
+next pull takes the rest. Only a plain `.wpilog` name in one of those folders is served: no
+separators, no leading dot, no symbolic links.
+
+## Run reports
+
+`/api/runs` lists the run reports the library writes from 2.5.0 (`CatalystRunReport`, in
+`/home/systemcore/catalyst/runs`, or `CATALYST_RUNS_DIR`), newest first, each with its verdict, bug
+and failure counts, loop overruns and opmodes, so a client can say "two bugs last match" without
+fetching every file. `/api/runs/<name>` is one report as the robot program wrote it, and
+`/api/runs/latest` the newest. `/api/system` carries the newest run's summary as `lastRun`. A report
+that does not parse is listed with its error rather than left out.
+
+## What this agent offers
+
+`/api/health` is cheap and answers `version`, `readOnly: true`, and `routes`: every route this agent
+serves, with the version of its reply's shape. A client checks for a route there instead of taking a
+404 to mean an old agent; a route's number goes up only when a reader written for the old shape would
+misread the new one. `test_agent.py` asks every listed route and fails on one that does not answer.
+
 ## Building and installing
 
 ```bash
 cd agent
-./build.sh                  # produces catalyst-agent_2.0.3.ipk (agent/control/control)
+./build.sh                  # produces catalyst-agent_2.1.0.ipk (agent/control/control)
 ./build.sh --check          # verify a package without rebuilding it
 ```
 
@@ -91,7 +121,8 @@ a missing payload, a lost executable bit, a CRLF shebang, files owned by the bui
 the wrong order. Every one of those installs without complaint and then does not work, which is why
 none of them can be checked by building a good package and looking at it.
 
-`test_agent.py` checks the parsing and read-only endpoint contract without a robot. They cover the Linux text formats that are easy to parse *almost* correctly: a command name
+`test_agent.py` checks the parsing and read-only endpoint contract without a robot, and replays the
+exact requests Catalyst Linux's handheld sends for logs, runs and health against a real server. They cover the Linux text formats that are easy to parse *almost* correctly: a command name
 containing spaces in `/proc/stat`, which shifts every field after it; `/proc/meminfo` in kibibytes;
 and `MemFree` versus `MemAvailable`, where using the first reports every healthy Linux machine as
 nearly out of memory. Each of those produces a plausible wrong number rather than an error.
