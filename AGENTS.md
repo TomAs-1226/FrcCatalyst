@@ -20,6 +20,7 @@ and the library's own tests are the gate.
 | `docs/` | The documentation website, including the browser tools and the published vendordep |
 | `tools/catalyst-versions.py` | Prints the live version map: tags, branches, Maven local builds traced to commits, JitPack, the published vendordeps |
 | `tools/catalyst-run-report.py` | Reads the run reports a robot program writes (`CatalystRunReport`): bugs the library isolated instead of crashing, loop timing, opmodes. Exit 1 means bugs were found; `--json` for data |
+| `tools/check-handheld-contract.py` | Checks that every NetworkTables name the Catalyst Linux handheld reads is still published; the names are the table in `docs/advanced/catalyst-linux.md`. Exit 1 lists what went missing |
 
 Generated or machine-local, don't edit: `build/`, `graphify-out/`, `ctre_sim/`, `vendordeps/`,
 `networktables.json`.

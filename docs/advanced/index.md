@@ -59,6 +59,8 @@ All of it is covered by desktop tests and none of it has run on a robot.
   stop the rest, and every survived failure is logged as a bug.
 - **[Run Reports]({% link advanced/run-reports.md %})**: one JSON file per run, and
   `tools/catalyst-run-report.py` to read them.
+- **[Catalyst Linux handheld]({% link advanced/catalyst-linux.md %})**: what the pocket handheld reads from
+  a robot, the Agent routes and NetworkTables names this library keeps in place for it.
 - **[The robot bundle]({% link advanced/systemcore.md %}#building-the-robot-without-gradlerios-deploy-the-robot-bundle)**:
   build a robot program without GradleRIO's deploy.
 

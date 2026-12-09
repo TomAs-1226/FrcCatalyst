@@ -40,6 +40,13 @@ jobs:
       - name: Test the browser tools
         run: node --test "docs/tools/**/*.test.mjs"
 
+      # The Systemcore agent and the names the Catalyst Linux handheld reads. Neither needs the JDK,
+      # so they run on every line too. A handheld in the field breaks silently when either changes.
+      - name: Test the agent and the handheld contract
+        run: |
+          python3 agent/test_agent.py
+          python3 tools/check-handheld-contract.py
+
       # 25, not 17. WPILib 2027 ships Java 25 bytecode and Gradle cannot read it on anything older.
       # The failure is "Unsupported class file major version 69", which names neither the JDK that is
       # too old nor the dependency that needs a newer one.

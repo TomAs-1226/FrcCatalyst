@@ -162,6 +162,14 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   attempts to reach a file outside the log folders. Tested on a desktop against fixtures, not
   installed on a Systemcore, so the log folder there is the one WPILib documents, not one observed.
 
+- **What the Catalyst Linux handheld reads is written down and checked.** The handheld reads 30
+  NetworkTables names under `/Catalyst/` and five Agent routes, and a rename on this side showed up
+  there only as an empty row. `docs/advanced/catalyst-linux.md` lists each name, the file that
+  publishes it and what the handheld does with it, and how to change one without stranding a
+  handheld. `tools/check-handheld-contract.py` reads that table and fails when a file stops
+  publishing a listed name; CI runs it, with the agent's tests, on every line, since neither needs
+  the JDK. The names were taken from the handheld's source and each was found on this branch.
+
 ### Changed
 
 - **A mechanism whose `periodic()` keeps throwing is reported every five seconds, not fifty times a
