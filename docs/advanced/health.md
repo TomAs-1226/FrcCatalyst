@@ -104,12 +104,39 @@ tick.
 1. **At robot init**, Catalyst's built-in mechanisms register their checks.
    Anything you add fires off in your subsystem constructors.
 2. **Each loop**, `HealthMonitor.update()` is called by every mechanism's
-   `updateTelemetry()`. It's throttled to a 5 ms minimum so all eight
-   mechanisms calling it cost one evaluation per scheduler tick.
+   `updateTelemetry()`, and by `CatalystOpMode` itself every loop, enabled or
+   disabled. It's throttled to a 5 ms minimum, so all those callers cost one
+   evaluation per loop. A robot that uses neither `CatalystOpMode` nor any
+   Catalyst mechanism has to call `HealthMonitor.getInstance().update()` itself.
 3. **On a fire/clear edge**, NT entries update, `AlertManager` is poked,
    and `onFire` / `onClear` hooks run.
 4. **Open the Health Dashboard** during practice/test to see what's hot.
    In a match, the same data is on whatever NT dashboard your team uses.
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+> `CatalystOpMode` runs `HealthMonitor.update()` as its own guarded `CatalystFaults` unit
+> (`HealthMonitor`), so a throw from it is recorded and isolated rather than ending the loop; see
+> [Fault Isolation]({% link advanced/fault-isolation.md %}). `HealthHistory` events also go into the
+> [run report]({% link advanced/run-reports.md %})'s `health` array. A check predicate that throws is
+> still swallowed silently and read as "not firing"; it is not filed as a `CatalystFaults` bug.
+
+## Systemcore checks: `HealthMonitor.systemCoreChecks()`
+
+One call at robot init registers checks on the Systemcore itself, under the subsystem `Systemcore`.
+Off Systemcore (simulation, desktop) it registers nothing, so it can be called unconditionally.
+
+| ID | Severity | Fires when | Debounce |
+|---|---|---|---|
+| `BrownedOut` | ERROR | Systemcore reports a brownout | immediate |
+| `HighCpu` | WARN | CPU above 90% | 5 s |
+| `LowMemory` | WARN | RAM above 90% used | 5 s |
+| `LowStorage` | ERROR | storage above 90% used | immediate |
+| `TeamNumberMismatch` | WARN | the device's team number differs from the robot program's | immediate |
+
+```java
+HealthMonitor.systemCoreChecks();
+```
 
 ## Cross-mechanism safety: `RobotSafety` (v0.3.5+)
 

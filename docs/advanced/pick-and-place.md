@@ -20,7 +20,7 @@ Collision-free superstructure motion, scoring-target selection, and knowing whet
 ---
 
 {: .warning }
-> **This page describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
 > 2.0.1, and none of the classes below are in it. They are on the `next/2.x-major` branch and build only
 > from source. Do not plan a robot around them yet.
 >
@@ -433,16 +433,20 @@ piece is seen to leave.
 Scorer scorer = new Scorer(selector, occupancy, new PlacementGate(), ApproachPlanner.Limits.of(0.45));
 
 controller.rightBumper().onTrue(PlacementCommands.score(PlacementCommands.Wiring.of(scorer)
-        .pose(drive::getPose).velocity(drive::getFieldVelocity).yawRate(drive::getYawRate)
+        .pose(drive::getPose)
+        .velocity(() -> { var v = drive.getFieldRelativeSpeeds(); return new Translation2d(v.vx, v.vy); })
+        .yawRate(drive::getYawRateRadPerSec)
         .query(() -> TargetSelector.Query.any().onlyLevel(level))
-        .mechanismReady(elevator::atGoal)
-        .holding(() -> intake.possession().holding())
-        .driveTo(drive::driveTo)
+        .mechanismReady(() -> elevator.atSetpoint(0.02))
+        .holding(() -> held.holding())
+        .driveTo(goal -> drive.driveTo(goal))
         .release(claw::setEjecting)
         .requiring(drive, claw)));
 ```
 
-`drive::driveTo` and `claw::setEjecting` stand in for your own code, as above. `release` is called every loop
+`drive.driveTo` and `claw.setEjecting` stand for your own code; `held` is the `Possession` that the
+mechanism's `PossessionCore.update(now)` last returned, and its `holding()` stays true while releasing until
+the piece is seen to leave. `release` is called every loop
 with whether to eject, and with `false` when the command ends however it ends, so a cancelled attempt never
 leaves a roller running.
 
@@ -523,6 +527,12 @@ the intent stays in force until replaced. `seed(held)` states what is true witho
 `PossessionCore.Config.defaults()` is a 0.6 confirm threshold, 0.06 s to confirm, 0.10 s to call a piece
 gone, and a 0.5 s blind release.
 
+`publishAs("Intake")` makes every `update` publish the decision under
+`/Catalyst/Possession/<name>/`: `State`, `Holding`, `Confidence`, `Degraded`, `Reason`, `SecondsInState`,
+`Acquisitions` and `Drops`. It is off unless called, so the core stays pure logic in tests. The name must be
+plain (not blank, no `/`). These keys are API, held to the same rule as everything else the
+[Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) reads.
+
 ### HandoffCore
 
 Sequences a transfer from a giver to a receiver from what is observed each loop, never from elapsed time
@@ -582,7 +592,7 @@ physically possible, and the refusal itself says which sensor to distrust. Drive
   `Scorer` and `PlacementCommands` have `ScorerTest`, against a simulated holonomic robot.
 - No part of it has run on a robot. Treat every tolerance, margin and default on this page as a starting
   point to be checked on your own mechanism.
-  [Qualifying 2.5.0 on a robot]({% link testing/qualifying-2-5.md %}) lists what to check.
+  [Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %}) lists what to check.
 - A 2D side-view model sees only the plane it is drawn in.
 
 ## See also

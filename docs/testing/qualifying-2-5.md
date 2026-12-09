@@ -1,11 +1,11 @@
 ---
 layout: default
-title: Qualifying 2.5.0 on a robot
+title: Qualifying Horizon (2.5.0) on a robot
 parent: Testing
 nav_order: 2
 ---
 
-# Qualifying 2.5.0 on a robot
+# Qualifying Horizon (2.5.0) on a robot
 {: .no_toc }
 
 What has to be seen on a real Systemcore robot before 2.5.0 is released. Everything 2.5.0 adds passes its
@@ -116,7 +116,16 @@ On a practice field with one scoring structure mapped in a `ScoringMap`.
 Tune `PlacementGate.Config` and `ApproachPlanner.Limits` here; the defaults (5 cm along, 2 cm lateral, 0.45 m
 standoff in the examples) are a starting point.
 
-## 8. Telemetry and the handheld
+## 8. Reflexes
+
+| Check | Passes when | Read it at |
+|---|---|---|
+| A `HotDrive`-style reflex with a low threshold, driven until it engages | Engages after `after` seconds, not on one sample; the response takes effect; releases after `clearsAfter` | `React/<name>/State`; the run report's notes |
+| Two reflexes in one group, the higher one forced on while the lower is engaged | The lower is released and the higher engaged in the same loop; the lower comes back when the higher clears | `React/Engaged`; the actuator |
+| A lost-piece reflex with `atMost(1.0)`, piece pulled out by hand | The intake runs for a second, then stops and the reflex reports it gave up | `reflexes.events()`; eyes |
+| Disable mid-engagement with `releaseAll` in `disabledInit` | Nothing stays derated or running | the actuator |
+
+## 9. Telemetry and the handheld
 
 | Check | Passes when | Read it at |
 |---|---|---|
@@ -124,7 +133,7 @@ standoff in the examples) are a starting point.
 | A Catalyst Linux handheld on the robot's Ethernet after a match | Logs pull, resume after the cable is pulled mid-copy, and a lost piece shows on its Health page | the handheld |
 | The state machine at rest | No measurable loop cost from telemetry (it was 139 bytes a tick on the desktop) | loop stats |
 
-## 9. The robot bundle
+## 10. The robot bundle
 
 `gradle/catalyst-bundle.gradle` has built and published a bundle only from `example/` with the library's own
 build. The path through GradleRIO's `jar` and `systemcoreRelease` configuration has never run, because
@@ -139,4 +148,6 @@ GradleRIO 2027 ships only in the WPILib installer.
 
 Remove the "not released" and "not run on a robot" warnings from the 2.5.0 pages, replacing each with what was
 measured; put the measured numbers in the CHANGELOG entries that now say "not run on a robot"; then cut the
-release with `devtools release FrcCatalyst 2.5.0`.
+release with `devtools release FrcCatalyst 2.5.0`. On the same commit, replace `docs/assets/banner.svg` with
+`docs/assets/banner-horizon.svg`, changing its version badge from "IN DEVELOPMENT" to the released version, so
+`docs/tools/versions.test.mjs` passes.

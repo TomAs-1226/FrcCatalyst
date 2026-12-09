@@ -18,8 +18,11 @@ nav_order: 4
 
 ## Overview
 
-Every Catalyst mechanism gets WPILib SysId for free. v0.4.0 wires the
-WPILib `SysIdRoutine` into `CatalystMotor` and exposes zero-argument
+Every Catalyst mechanism gets SysId for free. `CatalystMotor` carries
+Catalyst's own `frc.lib.catalyst.sysid.SysIdRoutine`, not WPILib's: WPILib 2027 removed the half of
+its routine that drove the mechanism (it was built on commands v2) and kept `SysIdRoutineLog`, so
+Catalyst drives the test itself on commands v3 and the desktop SysId tool reads the same data. It is wired
+into `CatalystMotor` and exposes zero-argument
 helpers on `CatalystMechanism` so each mechanism's primary motor is
 characterizable with a single command bind.
 
@@ -110,10 +113,10 @@ import frc.lib.catalyst.sysid.SysIdRoutine;
 import org.wpilib.units.Units;
 
 SysIdRoutine.Config slowRoutine = new SysIdRoutine.Config(
-    Units.Volts.of(0.5).per(Units.Seconds.of(1)),  // 0.5 V/s ramp
-    Units.Volts.of(3.0),                            // 3 V dynamic step
-    Units.Seconds.of(8.0),                          // 8 s timeout
-    state -> SignalLogger.writeString("State", state.toString()));
+    0.5,                    // 0.5 V/s ramp
+    Units.Volts.of(3.0),    // 3 V dynamic step
+    Units.Seconds.of(8.0),  // 8 s timeout
+    state -> SignalLogger.writeString("SysIdState", state.toString()));
 
 SysIdRoutine routine = elevator.getMotor().sysIdRoutine(elevator, slowRoutine);
 
@@ -135,6 +138,7 @@ stop too fast.
 | `RollerMechanism`        | Master + every follower |
 | `WinchMechanism`         | First motor only (use the underlying second motor's routine separately for dual-arm climbers) |
 | `ClawMechanism`          | Master + every follower |
+| `TurretMechanism`        | Its one motor |
 | `DifferentialWristMechanism` | Override required — diff control means each motor needs separate characterization |
 | `PneumaticMechanism`     | N/A — no continuous actuator |
 

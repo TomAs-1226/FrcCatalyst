@@ -402,6 +402,13 @@ target, so the *next* transition planned its route from a state the robot was no
 new engine never does that — `current()` is only ever a state whose arrival every gating mechanism
 was measured to have reached.
 
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** If you reached for
+> the coordinator or for hand-written staging to keep an arm clear of the chassis, Horizon plans that
+> move instead: `statemachine.mech.ReachGroup` puts a collision-free reach planner inside
+> `Superstructure`, and `ReachCommands.moveTo(runner, goal, trackers...)` runs one planned move as a
+> command. See [Pick and place]({% link advanced/pick-and-place.md %}).
+
 The `SuperstructureCoordinator` orchestrates multiple mechanisms into a robust state machine with safe transitions, collision zones, timeouts, entry/exit actions, and telemetry:
 
 ```java
@@ -460,6 +467,26 @@ intake.pulse(0.15, 0.1, 0.8); // onTime (s), offTime (s), speed
 intake.feedVoltage(6.0); // apply 6V
 ```
 
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.**
+> `intake.getVelocity()` returns the measured roller velocity in rotations per second, after the gear
+> ratio. `getSpeed()` is the applied voltage as a fraction of 12 V, so it does not change when a game
+> piece loads the roller; `getVelocity()` does.
+
+## LinearMechanism: tracking a computed setpoint
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.**
+
+`elevator.track(DoubleSupplier metersSupplier)` re-reads its target every loop, for a setpoint that is
+computed rather than fixed, the way `RotationalMechanism.track` already lets an arm. The target is
+clamped to the configured range, a NaN is ignored for that loop, and the command runs until something
+ends it; the elevator then holds the last target. Unlike `goTo(double)`, it does not end on arrival.
+
+```java
+elevator.track(runner.setpoint("elevator"));   // a ReachRunner from placement.reach
+```
+
 ## Base Class: CatalystMechanism
 
 All mechanisms inherit from this base class which provides:
@@ -472,7 +499,7 @@ public abstract class CatalystMechanism extends CatalystSubsystem {
     protected void setState(String state);
 
     // Every mechanism has a stop command
-    public Command stopCommand();
+    public CatalystCommand stopCommand();
     protected abstract void stop();
 
     // Telemetry runs every cycle

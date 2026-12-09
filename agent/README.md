@@ -19,6 +19,18 @@ What it does not cover is the detail behind a number that has gone the wrong way
 
 All of it is already in `/proc` and `/sys`. The agent serves it over HTTP so Console can ask.
 
+> **Version 2.1.0 is part of Catalyst Horizon (2.5.0), which is not released.** The match-log and
+> run-report routes below (`/api/logs`, `/api/logs/<name>`, `/api/runs`, `/api/runs/<name>`) and the
+> `routes` list in `/api/health` are new in 2.1.0 and build only from the `next/2.x-major` branch. The
+> released 2.0.1 line ships catalyst-agent 2.0.3, which has none of them.
+
+## The robot program
+
+`/api/robot` is how the robot program itself is doing, read from systemd rather than from the
+program, so it still answers after a crash: the unit (`robot.service`), its `state` and `subState`,
+how many times it has `restarts`, `runningForSeconds`, `memoryBytes`, `pid`, and `log`, the tail of
+its journal, newest last. It is also part of `/api/system` as `robotProgram`.
+
 ## Motor history
 
 `/api/motor-history` is the robot program's `catalyst/motor-history.json` exactly as it is on
@@ -99,7 +111,9 @@ tools, and this is the diagnosis one. `test_agent.py` asserts that `do_GET` is t
 adding a `do_POST` later fails the tests and makes somebody argue for it.
 
 It is also deliberately the lowest-priority thing on the machine: `Nice=10`, idle CPU and IO
-scheduling, and a read-only view of the filesystem. The robot program runs at real-time priority
+scheduling. The service unit sets `ProtectSystem=full`, which makes `/usr`, `/etc` and `/boot`
+read-only to it, and `NoNewPrivileges`; past that, the agent writes nothing by design rather than by
+restriction. The robot program runs at real-time priority
 under PREEMPT_RT, and a diagnostic tool must never be the reason a match is lost.
 
 ## Cost

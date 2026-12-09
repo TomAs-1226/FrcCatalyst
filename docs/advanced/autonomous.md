@@ -83,8 +83,15 @@ piece, or a tight precision align at a scoring node, is its own action that
 step:
 
 ```java
-swerve.driveToPiece(() -> vision.nearestPiecePose());   // leaves the planned route, on purpose
+// nearestPiece() is your own detection code: Optional<Translation2d>, the piece's field
+// position, or empty when no piece is seen. The command ends on arrival or when it goes empty.
+swerve.driveToPiece(vision::nearestPiece);   // leaves the planned route, on purpose
 ```
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** For the precision
+> align and score at a node, Horizon's placement package plans the approach (`ApproachPlanner`) and
+> gates the release (`PlacementGate`); see [Pick and Place]({% link advanced/pick-and-place.md %}).
 
 After it runs, the robot is wherever the piece was — **not** at the next
 path's start. Which is exactly what Tool 3 is for.
@@ -109,7 +116,7 @@ distinction is the whole game:
 |---|---|
 | `followPath(name)` | you're at the path's start (segment between known points) |
 | `pathfindThenFollowPath(name)` | you might be off course (right after a chase / align) |
-| `pathfindToPose(pose)` | drive to an arbitrary pose (a scoring spot, not a named path) |
+| `pathfindToPose(() -> pose)` | drive to an arbitrary pose (a scoring spot, not a named path); takes a `Supplier<Pose2d>` |
 
 ---
 
@@ -123,7 +130,7 @@ Command auto = BehaviorEngine.sequence("Reactive3Piece")
     // segment 1: known start → known pickup, exact follow
     .then(Action.named("ToPickup1").run(() -> swerve.followPath("ToPickup1")).build())
     // reactive: the piece isn't exactly on the path — chase it (leaves the route)
-    .then(Action.named("GrabPiece1").run(() -> swerve.driveToPiece(() -> vision.nearestPiecePose()))
+    .then(Action.named("GrabPiece1").run(() -> swerve.driveToPiece(vision::nearestPiece))
               .until(intake::hasPiece).build())
     // rejoin the plan from wherever the chase ended, and face the goal on the way
     .then(Action.named("ToScore1").run(() ->

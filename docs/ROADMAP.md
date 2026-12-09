@@ -8,7 +8,8 @@ nav_order: 9
 {: .no_toc }
 
 Where Catalyst stands against the rest of the FRC software ecosystem, and what comes next.
-Landscape researched June 2026; roadmap current as of **v1.8.0 (August 2026)**.
+Landscape researched June 2026; roadmap current as of **v2.0.1 (December 2026)**, with Catalyst
+Horizon (2.5.0) in progress and not released.
 {: .fs-6 .fw-300 }
 
 ## Table of contents
@@ -93,7 +94,7 @@ layer already bridges to it.
 
 | # | Item | Status |
 |---|---|---|
-| 10 | Auto Builder browser tool | ❌ declined — PathPlanner's GUI does visual editing well, and `BehaviorEngine` autos are reactive in a way a static editor cannot capture |
+| 10 | Auto Builder browser tool | ✅ v0.9.0-beta, re-scoped — [Auto Builder](tools/auto/) generates the `BehaviorEngine` / `Strategist` wiring as Java; visual path editing stays with PathPlanner's GUI, which does it well |
 | 11 | Match replay / log scrubber tool | ❌ declined — AdvantageScope is the free gold standard; the right move was making Catalyst *produce* readable logs (#4) |
 | 12 | WPILib Epilogue (`@Logged`) support | ⚠️ documented, not bundled — works alongside Catalyst once `WpilogSink` is installed; bundling it would create a second, conflicting logging path |
 
@@ -108,6 +109,34 @@ layer already bridges to it.
 | 1.5.0 | **Physics Core** — Phase 1, shadow mode |
 | 1.7.0 | **Physics Core validated in simulation** — a ground-truth simulator, nine scored acceptance scenarios, three real defects fixed, and a robot-measurement guide |
 | 1.6.0 | **Physics Core completed** — live mass tree and stability, ballistics, online parameter identification, fault isolation, capability evaluation, power planning, replay, opt-in constraints |
+| 1.8.0–1.12.0 | Contact physics and Catalyst Console, field collision from the CAD, `RobotIdentity` and `CatalystFeatures`; 1.12.0 is the roboRIO line's release, now on branch `1.x` |
+| 2.0.0-alpha / beta | **The 2027 port** — WPILib 2027, Commands v3, Java 25, Systemcore and five CAN buses; the `autonomy` decision cores, shoot on the move, slip current, motor history |
+| 2.0.0 | The 2.x line on `main` (5 November 2026), on WPILib 2027 alpha-7, Systemcore OS beta 14 and Phoenix 26.70.0-alpha-2; `VisionShotGate` and what proved itself on team 5805's robot |
+| 2.0.1 | Fixes for what a new team hits in its first week: a fresh project that could not build, PathPlanner paths fighting the default drive command, Red-alliance start poses |
+
+---
+
+## In progress: Catalyst Horizon (2.5.0) 🚧
+
+{: .warning }
+> **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1. Horizon builds
+> only from source on the `next/2.x-major` branch, and becomes `main` when 2.5.0 is released.
+
+Horizon is the 2.x line carried on, not a fork; everything in it is additive. It is covered by desktop
+tests only. The [CHANGELOG](https://github.com/TomAs-1226/FrcCatalyst/blob/main/CHANGELOG.md)'s
+`[Unreleased]` section is the full list.
+
+| Item | Status |
+|---|---|
+| [Catalyst Core]({% link advanced/catalyst-core.md %}) — the loop kernel (`CatalystCore`): a device is read once per loop | 🚧 desktop-tested |
+| [Fault isolation]({% link advanced/fault-isolation.md %}) — `CatalystFaults`: one part throwing does not stop the rest | 🚧 desktop-tested |
+| [Run reports]({% link advanced/run-reports.md %}) — `CatalystRunReport` and `tools/catalyst-run-report.py` | 🚧 desktop-tested |
+| [Pick and place]({% link advanced/pick-and-place.md %}) — `placement.reach`, `placement.target` (incl. `Scorer` and `PlacementCommands.score`), `placement.possession`, and `ReachGroup` inside `Superstructure` | 🚧 desktop-tested |
+| catalyst-agent 2.1.0 — match-log and run-report routes on the Systemcore agent | 🚧 the released 2.0.1 line ships agent 2.0.3 |
+| [Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) contract, checked in CI | 🚧 |
+| The robot bundle (`gradle/catalyst-bundle.gradle`) for Catalyst Code | 🚧 |
+
+What it still needs on a robot before release: [Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %}).
 
 ---
 
@@ -259,13 +288,17 @@ model rewards. Research notes above.
 
 Fixed-lag smoothing, delayed-measurement replay inside the estimator, a nonlinear estimator, and local
 vision processing. These are what would make `ADVANCED` and `SYSTEMCORE` differ from `BALANCED`, and
-they are the only remaining RFC items that genuinely need more compute than a roboRIO has.
+they are the only remaining RFC items that genuinely need more compute than a roboRIO has. On 2.x
+the robot controller is a Systemcore; whether it has the headroom for them has not been measured.
 
 ### Under consideration
 
 - **`catalyst.world`** — a game-independent world model (game pieces, field zones, targets, and their
   uncertainty), deliberately kept separate from Physics Core: Physics Core estimates physical
-  reality, a world model represents season-specific entities.
+  reality, a world model represents season-specific entities. Part of it is in Catalyst Horizon
+  (2.5.0, not released): `placement.target`'s `ScoringMap` and `TargetOccupancy` hold scoring targets
+  and which are filled, and `placement.possession`'s `PieceInventory` counts pieces across stations.
+  Field zones and uncertainty are not covered.
 - **Traction-aware odometry weighting** — the one Phase 3 intervention held back, because it would
   mean Physics Core writing pose. Gated on validation.
 

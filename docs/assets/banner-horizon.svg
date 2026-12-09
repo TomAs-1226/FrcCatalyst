@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FrcCatalyst Horizon, the 2.5.0 line, in development. The word Horizon rising over the curved edge of a planet, with light breaking over the rim. Plan the reach, place the piece, keep the loop alive. WPILib 2027, Systemcore, Commands v3.">
+  <title>FrcCatalyst Horizon</title>
+
+  <!--
+    Horizon's banner: the line's name set as a poster, rising over the edge of a planet. The planet is
+    drawn over the letters, so its rim is what cuts them, higher in the middle than at the ends; the
+    light breaks over that rim behind the middle of the word. The wordmark, the bolt and the colours
+    are banner.svg's, so the two read as one library.
+
+    This is not banner.svg. docs/tools/versions.test.mjs holds banner.svg to the version the published
+    vendordep installs, which is 2.0.1 until 2.5.0 is released; this file says 2.5.0 and says it is in
+    development. On release day it replaces banner.svg (see docs/testing/qualifying-2-5.md).
+  -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#191a20"/>
+      <stop offset="55%" stop-color="#101116"/>
+      <stop offset="100%" stop-color="#08090b"/>
+    </linearGradient>
+    <radialGradient id="rimLight" cx="10%" cy="8%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- The dawn: wide and low, centred where the light breaks the rim. -->
+    <radialGradient id="dawn" gradientUnits="userSpaceOnUse" cx="600" cy="252" r="640"
+                    gradientTransform="translate(600 252) scale(1 0.34) translate(-600 -252)">
+      <stop offset="0%" stop-color="#ff5d76" stop-opacity="0.62"/>
+      <stop offset="22%" stop-color="#e94560" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#e94560" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="word" x1="0" y1="140" x2="0" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#ffdbe1"/>
+      <stop offset="100%" stop-color="#ff6b81"/>
+    </linearGradient>
+    <linearGradient id="planet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d0e12"/>
+      <stop offset="8%" stop-color="#0a0b0e"/>
+      <stop offset="100%" stop-color="#060709"/>
+    </linearGradient>
+    <!-- The rim: brightest under the dawn, fading towards the ends. -->
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
+      <stop offset="0%" stop-color="#e94560" stop-opacity="0.05"/>
+      <stop offset="30%" stop-color="#ff5d76" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#ffe3e8" stop-opacity="1"/>
+      <stop offset="70%" stop-color="#ff5d76" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="flare" gradientUnits="userSpaceOnUse" cx="600" cy="251" r="34">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="32%" stop-color="#ffd0d8" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#ff5d76" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff92a3" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ff92a3" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <clipPath id="frame"><rect width="1200" height="340" rx="18"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="340" fill="url(#ground)"/>
+    <rect width="1200" height="340" fill="url(#rimLight)"/>
+    <rect width="1200" height="340" fill="url(#dawn)"/>
+
+    <!-- A few stars, kept clear of the type. -->
+    <g fill="#ffffff">
+      <circle cx="1046" cy="128" r="0.9" fill-opacity="0.35"/>
+      <circle cx="1132" cy="118" r="1.1" fill-opacity="0.45"/>
+      <circle cx="96" cy="134" r="0.8" fill-opacity="0.3"/>
+      <circle cx="560" cy="44" r="0.8" fill-opacity="0.25"/>
+      <circle cx="716" cy="70" r="0.7" fill-opacity="0.3"/>
+      <circle cx="884" cy="38" r="0.9" fill-opacity="0.3"/>
+    </g>
+
+    <!-- The word, rising. The planet below is drawn over it, and its rim does the cutting. -->
+    <text x="600" y="292" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
+          font-size="196" font-weight="800" letter-spacing="-3" fill="url(#word)">HORIZON</text>
+
+    <!-- The planet, its rim, and the light breaking over it. -->
+    <circle cx="600" cy="4252" r="4000" fill="url(#planet)"/>
+    <circle cx="600" cy="4252" r="4000" fill="none" stroke="url(#rim)" stroke-width="7" filter="url(#soft)"/>
+    <circle cx="600" cy="4252" r="4000" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+    <circle cx="600" cy="251" r="34" fill="url(#flare)"/>
+    <rect x="360" y="251" width="480" height="1.4" fill="url(#streak)"/>
+
+    <!-- On the dark side: what it is for, and what it runs on. -->
+    <text x="56" y="314" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17"
+          font-weight="600" fill="#e6e7ea">Plan the reach. Place the piece. Keep the loop alive.</text>
+    <text x="1144" y="314" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
+          font-size="14" font-weight="500" fill="#83858d">WPILib 2027 · Systemcore · Commands v3</text>
+  </g>
+
+  <!-- The wordmark, at a size that holds its own against the word. -->
+  <g transform="translate(50 32) scale(1.9)">
+    <path d="M13.5 2 5 13h5l-1.5 9L19 10h-5.5z" fill="#e94560"/>
+  </g>
+  <text x="100" y="74" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="44">
+    <tspan font-weight="200" letter-spacing="-1.3" fill="#8d8f97">Frc</tspan><tspan
+           font-weight="700" letter-spacing="-1.8" fill="#ffffff">Catalyst</tspan>
+  </text>
+
+  <!-- Version, and in development said out loud: one that looks like a release gets deployed like one. -->
+  <g transform="translate(1004 40)">
+    <rect width="140" height="30" rx="15" fill="#e94560" fill-opacity="0.14" stroke="#e94560" stroke-opacity="0.6"/>
+    <circle cx="19" cy="15" r="4" fill="#ffbf63"/>
+    <text x="33" y="20" font-family="Consolas, ui-monospace, monospace" font-size="13" font-weight="600" fill="#ff92a3">2.5.0</text>
+  </g>
+  <text x="1144" y="90" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="700" letter-spacing="1.6" fill="#6b6d75">IN DEVELOPMENT · SOURCE BUILD</text>
+</svg>

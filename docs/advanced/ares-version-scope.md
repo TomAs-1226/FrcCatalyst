@@ -18,6 +18,7 @@ hardware control, and distinct from the deployable Numbers auto package.
 
 These ARES feature names do not change the FrcCatalyst Maven version or create a release tag.
 The saved auto package remains Numbers `1eba289` with library `6b4180b` until a separately reviewed
-integration is authorized. The library releases are tagged `v2.0.0-rc.1` and `v2.0.0`; publishing either does not deploy or qualify
+integration is authorized. The library releases are tagged `v2.0.0-rc.1`, `v2.0.0` and `v2.0.1` (the version the published
+vendordep installs); publishing any of them does not deploy or qualify
 the Numbers robot package. Deployment, actuation, firmware and machine/network/security
 changes remain outside this release.

@@ -12,7 +12,7 @@ A swerve drivetrain that aims itself while the driver drives it: the whole drive
 {: .fs-6 .fw-300 }
 
 {: .warning }
-> Included in 2.0.0 and 2.0.0-rc.1. It first shipped in 2.0.0-alpha.4, on the alpha-6 line.
+> Included in 2.0.1, 2.0.0 and 2.0.0-rc.1. It first shipped in 2.0.0-alpha.4, on the alpha-6 line.
 > **Ported and compiled here; not yet driven on a robot.** Phoenix 6 `26.70.0-alpha-2`, published
 > 2026-09-18, is the first Phoenix build for WPILib alpha-7 — it requires **26.70.x device
 > firmware** on every TalonFX, CANcoder and Pigeon — so a CTRE drivetrain can run this line now.
@@ -152,8 +152,9 @@ ungoverned arc on its own, so it stays in the X1's code. [What it bought](#evide
 This example is adapted from the X1's turret mode, simplified. It is a command that drives with the
 left stick while the robot faces a target and leads the shot.
 
-On this line the example compiles but cannot run: it drives a CTRE drivetrain, and Phoenix 6 has no
-WPILib alpha-7 release yet.
+On this line the example compiles and can run against Phoenix 6 `26.70.0-alpha-2` (the WPILib alpha-7
+build, which needs 26.70.x device firmware on every TalonFX, CANcoder and Pigeon). It has not yet been
+driven on a robot on this line.
 
 ```java
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
@@ -444,8 +445,8 @@ them reads as "not said", and Console draws the rest as before.
 
 ## What to watch on the robot
 
-These checks need a CTRE drivetrain, so on this line they wait for a Phoenix 6 release for WPILib
-alpha-7. Until then they are for a robot on the alpha-6 line.
+These checks need a CTRE drivetrain. On this line that means Phoenix 6 `26.70.0-alpha-2` with 26.70.x
+device firmware; they have been run on the alpha-6 line and not yet repeated on this one.
 
 The tracker and the governor publish nothing themselves, so log what you want to watch. The X1 logs
 every getter under its own table: `referenceRateRadps()`, `chasing()`, `disturbanceRadps()`,

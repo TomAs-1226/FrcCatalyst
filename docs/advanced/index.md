@@ -44,23 +44,32 @@ in **[Robot Identity](robot-identity.html)**.
 
 ---
 
-## 2.5.0 (unreleased): pick and place, and Catalyst Core
+## Horizon (2.5.0, unreleased): pick and place, Catalyst Core, fault isolation and reflexes
 
 {: .note }
-These pages describe Catalyst 2.5.0, which is not released. The published vendordep still installs 2.0.1.
+These pages describe Catalyst Horizon, the 2.5.0 line, which is not released. The published vendordep still
+installs 2.0.1.
 All of it is covered by desktop tests and none of it has run on a robot.
 
 - **[Pick and Place]({% link advanced/pick-and-place.md %})**: collision-free superstructure motion
   (`ReachPlanner`, and `ReachGroup` inside a `Superstructure`), scoring-target selection with hysteresis,
-  and possession sensing and handoff.
+  scoring as one command (`Scorer`, `PlacementCommands.score`), and possession sensing and handoff, with
+  `PossessionCore.publishAs` publishing what a mechanism holds.
 - **[Catalyst Core]({% link advanced/catalyst-core.md %})**: the loop kernel, which reads each device once
   per loop.
 - **[Fault Isolation]({% link advanced/fault-isolation.md %})**: one part of the program throwing does not
   stop the rest, and every survived failure is logged as a bug.
 - **[Run Reports]({% link advanced/run-reports.md %})**: one JSON file per run, and
   `tools/catalyst-run-report.py` to read them.
+- **[Catalyst React]({% link advanced/react.md %})**: reflexes. When a condition holds long enough, take a
+  bounded, undoable action; one per group by priority; every engagement in telemetry and the run report.
 - **[Catalyst Linux handheld]({% link advanced/catalyst-linux.md %})**: what the pocket handheld reads from
   a robot, the Agent routes and NetworkTables names this library keeps in place for it.
+- **catalyst-agent 2.1.0**: the [Systemcore agent]({% link advanced/systemcore.md %}#running-catalyst-on-the-systemcore-itself)
+  serves match logs and run reports (`/api/logs`, `/api/logs/<name>`, `/api/runs`, `/api/runs/<name>`),
+  and lists its routes in `/api/health`. The released 2.0.1 line ships agent 2.0.3.
+- **[Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %})**: what to check on a
+  robot before trusting any of the above.
 - **[The robot bundle]({% link advanced/systemcore.md %}#building-the-robot-without-gradlerios-deploy-the-robot-bundle)**:
   build a robot program without GradleRIO's deploy.
 

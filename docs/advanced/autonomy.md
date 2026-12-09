@@ -14,7 +14,7 @@ commands anything** — no core schedules a command, writes a pose, sets a motor
 transition. What you do with a decision is your code's business.
 
 {: .warning }
-> Introduced in 2.0.0-beta.2; part of 2.0.0. Every core is unit-tested and every one is a pure
+> Introduced in 2.0.0-beta.1; part of 2.0.0 and 2.0.1. Every core is unit-tested and every one is a pure
 > function or a small object with explicit memory, so they are cheap to test yourself. Unit tests
 > are not on-robot qualification: check each core against your own robot before relying on it.
 
@@ -190,7 +190,7 @@ shedding cannot stop a mechanism that must keep holding.
 
 ```java
 ShedCore.Plan p = ShedCore.plan(claims, deficitAmps, 5.0 /* don't bother below this */);
-p.cuts();        // name -> new amp ceiling
+p.cuts();        // List<Cut>: each (name, toAmps), a claim's new amp ceiling, in the order decided
 p.shortfall();   // what could not be shed without breaking a floor — this is the honest number
 ```
 
@@ -232,6 +232,12 @@ board.publish(reading);      // IntentCore
 Reasons are published as strings, so the dashboard shows *why* rather than only *what*. That is the
 whole reason every decision record carries one.
 
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** Horizon's
+> placement package has the same pure-decision shape for scoring at a target: `TargetSelector` picks
+> the target, `PlacementGate` decides when a release is safe, and `Scorer` runs one attempt loop by
+> loop, each returning a record with its reason. See [Pick and Place]({% link advanced/pick-and-place.md %}).
+
 ---
 
 ## Autonomy 2.1: shared control
@@ -243,7 +249,7 @@ owns the heading, with how much authority, and why. Like every core above it **c
 sending the decision is your line of code.
 
 {: .warning }
-> New in 2.0.0-rc.3-a6. Unit-tested and run in simulation, but not yet driven on a robot. Treat the
+> New in 2.0.0-rc.1. Unit-tested and run in simulation, but not yet driven on a robot. Treat the
 > rules below as what the tests prove, not as something a driver has felt.
 
 ### The rules it enforces

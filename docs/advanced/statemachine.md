@@ -409,6 +409,12 @@ mechanism produces a clean `NOT_ZEROED` rejection instead of being commanded in 
 frame, and `onRelease(Runnable)` to stop an open-loop output when the machine hands the
 mechanism back.
 
+{: .note }
+**Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** A pursue or hold
+command a binding returns is wrapped in a `CatalystCommand` before it runs, so if it throws, the failure
+is isolated and recorded instead of leaving the scheduler. See
+[Fault Isolation]({% link advanced/fault-isolation.md %}).
+
 {: .warning }
 Write the type argument explicitly: `Mechanisms.<ShotGoal>build("Shooter", sub)`. This is
 a requirement, not a style preference. `G` does not appear in `build`'s parameter list,
@@ -771,7 +777,7 @@ capacity is 50 by default; change it with `.historyCapacity(n)`.
 
 | Key | Type | Contents |
 |---|---|---|
-| `LegalTargets` | string[] | States that would be accepted right now |
+| `LegalTargets` | string[] | States that would be accepted. In Catalyst Horizon (2.5.0, not released) it is recomputed at once when the state, phase, enabled, fault or confirmation changes, and otherwise at 10 Hz |
 | `Counters/Transitions` | int | Completed transitions |
 | `Counters/Rejections` | int | Refused requests |
 | `Counters/Timeouts` | int | Blown deadlines |

@@ -125,24 +125,30 @@ mechanism lab, it stands up a servo hood driven by a tiny three-state machine
 (`CLOSE` / `MID` / `FAR`), wires the state buttons to `goTo(...)`, and adds a
 `statusPanel("Hood State Machine", () -> Arrays.asList(hoodMachine.explain().split("\n")))`
 so you can click a target state and watch `explain()` narrate the routing and
-guarding live, next to the servo it is driving. For what `explain()` prints and
-how the engine decides transitions, see
-[State machine internals](../advanced/statemachine-internals.html).
+guarding live, next to the servo it is driving. `explain()` prints a header line
+(name, state type, how many states, edges and bindings), a `NOW:` line with the
+phase, the current or next state, whether it is confirmed, any fault and the
+legal targets, what it is `waiting on`, one row per state with its outgoing
+edges, the guards, staged edges and interlocks, the bindings, and the last five
+transitions. It allocates, so call it from a panel or a button, not every loop.
+How the machine is used is in [State Machine]({% link advanced/statemachine.md %});
+how the engine decides transitions is in
+[State Machine Internals]({% link advanced/statemachine-internals.md %}).
 
-### Widget per mechanism kind
+### One card per mechanism
 
-The dashboard maps each `MechanismView` kind to a fitting widget:
+The dashboard draws the same card for every `MechanismView`, whatever its kind:
 
-| Kind | Widget |
-|---|---|
-| `linear` | travel bar over the configured range |
-| `rotational` / `turret` | angle gauge with setpoint tick |
-| `flywheel` | speed readout (rps) with at-speed chip |
-| `roller` | speed plus a game-piece chip |
-| `claw` | grip-state chip |
-| `diffwrist` | pitch value with roll in the extras |
-| `winch` | extension value over its range |
-| `pneumatic` | solenoid state chip |
+- the kind, the value with its unit, and the target when it has one;
+- a bar over the range with a tick at the target, when the mechanism has a range (`min` and `max`);
+- a sparkline of the value;
+- chips for velocity and current when they are reported, and one chip per extra the mechanism
+  describes, coloured when the value is `true` or `false` (a roller's game-piece flag, a flywheel's
+  at-speed, a claw's grip).
+
+The kind names are `linear`, `rotational`, `turret`, `flywheel`, `roller`, `claw`, `diffwrist`, `winch`,
+`pneumatic`, `servo` and `generic`; the card is the same for each, and what differs is the range and the extras each
+one reports. A servo reports no position, so its value is the angle it was commanded, with an `openLoop` chip.
 
 Each widget also draws a live **sparkline** of its primary value with a setpoint
 guide, so you can watch a mechanism settle. The header has a **Pause/Resume**

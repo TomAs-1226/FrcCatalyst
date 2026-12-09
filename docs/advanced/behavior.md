@@ -31,7 +31,7 @@ building block:
 
 Nothing here knows about a specific game. The framework sequences and
 reacts; your `Action`s hold the game-specific work. The examples below use
-the 2026 *Reefscape* fuel game for flavor, but swap them for any game and
+the 2026 *REBUILT* fuel game for flavor, but swap them for any game and
 the framework is unchanged.
 
 > **Why not a search planner?** FRC has a tiny action space, a mostly-known
@@ -132,7 +132,11 @@ chase, no time wasted.
 
 Every behavior's score publishes to
 `/Catalyst/Behavior/FuelAuto/Scores/<name>` and the running one to
-`Active`, so you can see *why* it chose what it chose.
+`Active`, so you can see *why* it chose what it chose. Under the same table,
+`LastSwitchReason` says why it last switched, and `Switches`,
+`SwitchesPerSecond` and `HeldSeconds` show how settled the choice is: a high
+switch rate is thrashing, and a `HeldSeconds` that keeps climbing with a
+stale reason is a frozen selector.
 
 ---
 
@@ -161,8 +165,18 @@ score completes:
 events.onTrigger(intake.hasPieceTrigger(), Pattern.SHORT, Channel.DRIVER);
 ```
 
-Phase publishes to `/Catalyst/Behavior/Cycle/Phase`
-(`Acquire` / `Score` / `DriverControl`).
+Phase publishes to `/Catalyst/Behavior/Cycle/Phase`: `Engaged` when the
+button goes down, then the name of the `Action` that is running,
+`HandingBack: <action> <reason>` when it gives control back,
+`Stalled: <action> cannot start` while it waits, and `DriverControl` once
+released.
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon an
+> `Action`'s command that throws is isolated instead of leaving the scheduler: the failure is recorded
+> with `CatalystFaults`, and the command is cancelled along with the outermost group it was part of
+> (the whole Autopilot, Strategist or BehaviorEngine command), so its mechanisms go back to their
+> default commands. See [Fault Isolation]({% link advanced/fault-isolation.md %}).
 
 ---
 
@@ -180,6 +194,10 @@ already have:
 | Multi-mechanism coordination | `SuperstructureCoordinator` |
 | Abort on a fault | `RobotSafety` / `HealthMonitor` |
 | Driver feedback | `RumbleEvents` |
+| Score at a target in one command (Horizon, unreleased) | `Scorer` / `PlacementCommands.score`, with `PlacementGate` and `TargetSelector`; see [Pick and Place]({% link advanced/pick-and-place.md %}) |
+| Move an arm/elevator without collisions (Horizon, unreleased) | `ReachCommands.moveTo`; see [Pick and Place]({% link advanced/pick-and-place.md %}) |
+
+The two Horizon rows are Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.
 
 ---
 

@@ -28,7 +28,7 @@ Add FrcCatalyst to your WPILib robot project.
   together — see [Systemcore & WPILib 2027](../advanced/systemcore) before flashing anything.
 - A **GradleRIO robot project** (created via the WPILib project generator).
 - Vendordeps: **CTRE Phoenix 6** `26.70.0-alpha-2` or later — the first Phoenix build for WPILib
-  alpha-7, published 2026-09-18. The 2.0.0 source pins **PathPlanner** `2027.0.0-alpha-4.1` as an
+  alpha-7, published 2026-09-18. The 2.0.1 source pins **PathPlanner** `2027.0.0-alpha-4.1` as an
   optional compile-time dependency and LimelightLib `2.0.0-beta9-alpha7`, which the Catalyst
   vendordep supplies from 2.0.1 (see Option 1).
 
@@ -39,7 +39,7 @@ Add FrcCatalyst to your WPILib robot project.
   > an afternoon's work, not a `git checkout`. See
   > [Versions and compatibility](https://tomas-1226.github.io/FrcCatalyst/versions.html).
   >
-  > **PathPlanner is optional.** The 2.0.0 source includes the WPILib Commands v2 bridge needed by
+  > **PathPlanner is optional.** The 2.0.1 source includes the WPILib Commands v2 bridge needed by
   > PathPlanner while Catalyst uses Commands v3. PathPlanner itself remains `compileOnly`, so a
   > consumer that uses it must supply its matching vendordep/repository. This is a source dependency
   > statement, not a claim that autonomous behavior has been qualified on hardware.
@@ -51,11 +51,14 @@ Add FrcCatalyst to your WPILib robot project.
 
 ## Which version this installs
 
-**Catalyst `2.0.0`** (tag `v2.0.0`) is the library's final 2.0.0 release, installed through JitPack as
-`com.github.TomAs-1226:FrcCatalyst:v2.0.0`. The platform under it (WPILib 2027 alpha-7, Systemcore OS
+**Catalyst `2.0.1`** (tag `v2.0.1`) is the library's current release, installed through JitPack as
+`com.github.TomAs-1226:FrcCatalyst:v2.0.1`. The platform under it (WPILib 2027 alpha-7, Systemcore OS
 beta 14, Phoenix 6 alpha) is still prerelease, and desktop tests are not on-robot qualification.
 Release notes and artifacts are on the
-[GitHub release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.0).
+[GitHub release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1).
+
+Catalyst Horizon (2.5.0) is not released: it builds only from source on the `next/2.x-major` branch,
+and it is not what the vendordep or the JitPack coordinate installs.
 
 {: .note }
 > **roboRIO with WPILib 2026?** This page is for Systemcore. A roboRIO project installs Catalyst
@@ -73,7 +76,7 @@ paste:
 https://tomas-1226.github.io/FrcCatalyst/beta/vendordep/FrcCatalyst.json
 ```
 
-That adds FrcCatalyst 2.0.0 to your project and lets WPILib check for updates. The `/beta/` in that
+That adds FrcCatalyst 2.0.1 to your project and lets WPILib check for updates. The `/beta/` in that
 address is kept on purpose: every 2.x robot installed before 2.0.0 already points there, so a robot
 on RC1 sees the update. Old `/beta/` documentation links also still work.
 A working 2.x project has these vendordeps in `vendordeps/`:
@@ -107,7 +110,7 @@ repositories {
 
 dependencies {
     // ... your existing dependencies ...
-    implementation "com.github.TomAs-1226:FrcCatalyst:v2.0.0"
+    implementation "com.github.TomAs-1226:FrcCatalyst:v2.0.1"
 }
 ```
 
@@ -119,7 +122,7 @@ If you prefer to build from source or need to modify the library:
 # Clone FrcCatalyst
 git clone https://github.com/TomAs-1226/FrcCatalyst.git
 cd FrcCatalyst
-git checkout v2.0.0
+git checkout v2.0.1
 # Record and review the exact commit before building.
 git rev-parse HEAD
 
@@ -138,7 +141,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.frccatalyst:FrcCatalyst:2.0.0"
+    implementation "com.frccatalyst:FrcCatalyst:2.0.1"
 }
 ```
 
@@ -210,7 +213,7 @@ This guide is for Systemcore OS beta 14 / WPILib alpha-7 / Java 25, not a roboRI
 Preserve the two runtime `--add-opens` flags documented in the
 [Systemcore guide](../advanced/systemcore). Device firmware must match the documented 26.70.x line.
 
-2.0.0 is the library's final release, but desktop tests are not on-robot qualification: a green build
+2.0.1 is the library's current release, but desktop tests are not on-robot qualification: a green build
 does not prove shot accuracy, wheel grip or calibration on your robot. The downstream Numbers
 shooting simulation failure was diagnosed and repaired in an isolated team-repository fixture and
 simulation model; see the

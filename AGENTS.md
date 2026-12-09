@@ -33,9 +33,14 @@ the live picture. `docs/versions.md` on `main` is the same map written for peopl
 | Line | Branch | Runs on | How it installs |
 |---|---|---|---|
 | **2.0.0, the 2.x line** | `main` | Systemcore image 14, WPILib 2027 alpha-7, Phoenix 26.70.0-alpha-2, Java 25 | JitPack, through the `/beta/` vendordep |
+| **Horizon, 2.5.0** | `next/2.x-major` | the same stack as `main` | not released; source build only. Becomes `main` when 2.5.0 is released |
 | 1.x, the roboRIO line | `1.x` | roboRIO, WPILib 2026, Java 17 (1.12.0) | JitPack, through the stable vendordep |
 | 2.0.0-alpha.5 | `systemcore-alpha6` | Systemcore image 13, WPILib 2027 alpha-6, Phoenix 26.50.0-alpha-1 | historical, **source build only**; folded into `main` |
 | 2.0.0-rc.1 | `upgrade/alpha-7` | the same stack as `main` | frozen at its merge into `main`; nothing new lands on it |
+
+**Horizon is the name of the line from 2.5.0.** It is the 2.x line carried on, not a fork: `main` is an
+ancestor of `next/2.x-major`, so when 2.5.0 is released `main` moves forward to it with no merge. Until then
+`main` stays 2.0.x and the vendordeps stay where they are.
 
 **From 2.0.0 (2026-11-05) `main` is the 2.x line**; the roboRIO line moved to branch `1.x`. 2.0.0 is
 the library's final release, but the platform under it (WPILib 2027 alpha-7, Systemcore OS beta 14,

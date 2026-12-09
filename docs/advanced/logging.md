@@ -80,8 +80,10 @@ Both a scalar (`log(key, struct, value)`) and an array
 sink: the `NetworkTablesSink` publishes them with cached `StructPublisher` /
 `StructArrayPublisher`, the `WpilogSink` records them as `StructLogEntry` /
 `StructArrayLogEntry`, and `CompoundSink` forwards to both. `SwerveSubsystem`
-uses this internally to publish `/Catalyst/Swerve/ModuleStates` and
-`/ModuleTargets` for the AdvantageScope swerve view.
+uses this internally to publish `/Catalyst/Swerve/ModuleVelocities` and
+`/ModuleTargets` for the AdvantageScope swerve view. `/Catalyst/Swerve/ModuleStates` is still published as
+a deprecated alias of `ModuleVelocities` (and `ChassisSpeeds` of `ChassisVelocities`) for one season so
+existing layouts keep resolving; both aliases go away after 2027.
 
 To cut NetworkTables traffic under loop overrun, gate the per-mechanism input
 snapshots with `CatalystLog.enableLoggingInputs(false)` (outputs still log).
@@ -174,10 +176,10 @@ for:
 - **Reproducing a competition issue**: dump Inputs to a JSON file, replay later
 - **Bench validation**: capture good-state Inputs as a fixture
 
-The v0.4 release will ship default Phoenix-6 IO implementations that fill
-these Inputs from real hardware (and matching sim implementations for replay),
-making the contract production-ready. v0.3 ships the contract and the
-mechanism-side wiring; the swappable IO is the next milestone.
+The library ships the contract and the mechanism-side wiring: the `*MechanismIO`
+interfaces and their Inputs POJOs in `frc.lib.catalyst.io`. It does not ship
+Phoenix-6 or sim implementations of those interfaces; a robot that wants
+swappable IO writes its own.
 
 ## What `processInputs` actually does
 
@@ -197,6 +199,18 @@ cached values (never a blocking bus read), their update frequencies are set once
 optimized, health checks are throttled to once every 5 ms no matter how many mechanisms call in, and
 live-tuning only reconfigures a motor when a gain actually changes. Even so, a robot with several
 mechanisms plus swerve and vision can creep toward the 20 ms budget.
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+> `CatalystMotor` reads through a per-loop snapshot: the first read of a motor in a loop refreshes its
+> six signals (position, velocity, motor voltage, stator and supply current, temperature) with one
+> `BaseStatusSignal.refreshAll`, and later reads in the same loop answer from that snapshot. It is
+> active only while something calls `CatalystCore.beginLoop()` every loop (`CatalystOpMode` does);
+> `CatalystCore.setEnabled(false)` turns it off. See [Catalyst Core]({% link advanced/catalyst-core.md %}).
+> `CatalystCore.loopStats()` goes into the [run report]({% link advanced/run-reports.md %}), not
+> NetworkTables. Faults the library isolated are published under
+> `Catalyst/Core/Faults/{Total,LastUnit,LastMessage,Alarm}`; see
+> [Fault Isolation]({% link advanced/fault-isolation.md %}).
 
 **Measure before you change anything.** Drop a `LoopMonitor` in `robotPeriodic()` — it tracks your
 real loop time, publishes it under `Catalyst/Loop/Robot/...`, and raises one warning when the rolling

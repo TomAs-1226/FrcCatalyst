@@ -31,7 +31,7 @@ that deploys and then does nothing.
 
 | Component | Version |
 |---|---|
-| Catalyst | 2.0.0 |
+| Catalyst | 2.0.1 |
 | WPILib | 2027.0.0-alpha-7 |
 | Systemcore OS | **beta 14** (`limelightosr-2027.0.0-beta14-210`) |
 | Phoenix 6 | 26.70.0-alpha-2, published 2026-09-18: **requires 26.70.x device firmware** |
@@ -360,8 +360,14 @@ All of that is in `/proc` and `/sys` on the machine already. `agent/` in this re
 optional package that serves it:
 
 ```bash
-cd agent && ./build.sh        # catalyst-agent_2.1.0.ipk
+cd agent && ./build.sh        # catalyst-agent_2.1.0.ipk on this branch
 ```
+
+{: .note }
+catalyst-agent 2.1.0, with its match-log and run-report routes, is part of Catalyst Horizon (2.5.0),
+which is not released; the published vendordep installs 2.0.1. The released 2.0.1 line ships
+catalyst-agent 2.0.3, which has neither the routes marked 2.1.0 below nor the `routes` list in
+`/api/health`.
 
 Install it through the Systemcore web UI's package manager. It auto-starts on port 9010 and Console
 finds it on its own — no configuration on either side, and the Systemcore page simply gains
@@ -376,13 +382,34 @@ sections.
 | Heaviest processes | by CPU and by resident memory |
 | CAN frame counters | errors, drops and restarts — none of which move utilisation |
 | OS build, kernel, uptime | the first question when one robot behaves unlike the one beside it |
-| Match logs (2.1.0) | every `.wpilog` on the robot, served in resumable parts, so a handheld running Catalyst Linux keeps a copy of each match |
-| Run reports (2.1.0) | each run's `CatalystRunReport` with its verdict, so "did anything go wrong last match?" is one request |
+| Match logs (2.1.0, Horizon, unreleased) | every `.wpilog` on the robot, served in resumable parts, so a handheld running Catalyst Linux keeps a copy of each match |
+| Run reports (2.1.0, Horizon, unreleased) | each run's `CatalystRunReport` with its verdict, so "did anything go wrong last match?" is one request |
+
+Every route is a GET that answers JSON:
+
+| Route | What it answers |
+|---|---|
+| `/api/system` | the whole snapshot: everything in the table above, plus `lastRun` (2.1.0), the newest run report's verdict |
+| `/api/health` | the agent's `version` and `readOnly: true`; from 2.1.0 also `routes` (every route with the version of its reply's shape), `logDirs` and `runsDir` |
+| `/api/robot` | the robot program alone: systemd state, restarts, uptime, memory and its log tail |
+| `/api/cameras` | every Limelight the vision aggregator found, joined with each camera's own status |
+| `/api/motor-history`, `/api/motor-history.csv` | the robot program's motor history file, as it is on disk and as one row per device |
+| `/api/logs` (2.1.0) | every `.wpilog`, newest first |
+| `/api/logs/<name>` (2.1.0) | one log; `Range: bytes=N-` answers `206` with the rest from byte N, and `416` when the client already has it all |
+| `/api/runs` (2.1.0) | every run report, newest first, each with its verdict |
+| `/api/runs/<name>` (2.1.0) | one run report as written; `/api/runs/latest` is the newest |
+
+[Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) lists which of these the handheld
+uses, [Run Reports]({% link advanced/run-reports.md %}) what a run report holds, and the agent's
+[README](https://github.com/TomAs-1226/FrcCatalyst/blob/next/2.x-major/agent/README.md) on the Horizon branch
+describes each reply.
 
 It is read-only, and that is a boundary rather than a limitation: Console is read-only by design, and
 an agent that could restart the robot program would put a restart button one mis-click from a driver
-during a match. It also runs at `Nice=10` with idle CPU and IO scheduling and no write access
-anywhere, because a diagnostic must never be the reason a match is lost.
+during a match. It also runs at `Nice=10` with idle CPU and IO scheduling, because a diagnostic must
+never be the reason a match is lost. Its service unit sets `ProtectSystem=full`, which makes `/usr`,
+`/etc` and `/boot` read-only to it, and `NoNewPrivileges`; beyond that, the agent writes nothing by
+design.
 
 ### A free second IMU
 
@@ -781,7 +808,7 @@ Battery is judged against the thresholds the machine itself publishes rather tha
 ## Building the robot without GradleRIO's deploy: the robot bundle
 
 {: .warning }
-> **This section describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> **This section describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
 > 2.0.1, and the `v2.5.0` tag that the `apply from:` line below names does not exist yet. Inside this
 > repository, `example/` applies the file by path.
 

@@ -17,7 +17,7 @@ telemetry or use saved tools.
 | Catalyst Pit | [Latest release](https://github.com/TomAs-1226/CatalystPit/releases/latest) | Offline pit checklists, batteries, queue and issue tracking |
 | Catalyst Setup | [Latest release](https://github.com/TomAs-1226/CatalystSetup/releases/latest) | Suite installer and updater; use each package's declared platform support |
 | FrcCatalyst 1.12.0 | [1.x release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v1.12.0) | roboRIO / WPILib 2026 library |
-| FrcCatalyst 2.0.0 | [Release assets and notes](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.0) | Systemcore / WPILib 2027 alpha-7; final library release on a prerelease platform |
+| FrcCatalyst 2.0.1 | [Release assets and notes](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1) | Systemcore / WPILib 2027 alpha-7; current library release on a prerelease platform |
 
 Choose the correct library line on [Versions and compatibility](versions.html). A library
 and a desktop app can have different version numbers without being out of sync.

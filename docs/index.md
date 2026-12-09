@@ -12,7 +12,7 @@ Pre-built mechanisms, swerve, vision and whole-robot state machines for FRC — 
 {: .fs-6 .fw-300 }
 
 {: .warning }
-> **2.0.0 is the library's final release; the platform under it is still prerelease.** This site
+> **2.0.1 is the library's current release; the platform under it is still prerelease.** This site
 > documents Catalyst 2.x for WPILib 2027 on Limelight Systemcore: the WPILib release is an alpha,
 > the Systemcore OS is a beta, and Phoenix 6 for alpha-7 is an alpha. Desktop tests are not
 > on-robot qualification, and the platform may still move under the library.
@@ -39,9 +39,10 @@ Pre-built mechanisms, swerve, vision and whole-robot state machines for FRC — 
 
 ---
 
-## 2.0.0 — the final release of the 2.x library
+## 2.0.1 — the current release of the 2.x library
 
-Released 5 November 2026. On JitPack. The library is final at 2.0.0; the platform under it is not.
+2.0.0 was released 5 November 2026, and 2.0.1, its bug-fix release, on 19 November 2026. On JitPack.
+The library is released; the platform under it is still prerelease.
 {: .fs-5 .fw-300 }
 
 WPILib 2027 is not a version bump. The package root moved from `edu.wpi.first` to `org.wpilib`, the
@@ -60,7 +61,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.0'
+    implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.1'
 }
 ```
 
@@ -98,9 +99,35 @@ a `git checkout`. See
 | **On a desktop** | The library's tests, most with no HAL at all and the rest booting the robot in WPILib simulation, and the eleven browser tools below. Desktop tests are not on-robot qualification. |
 | **Your robot** | Swerve, mechanisms, autos and vision need your own measured mounts, calibration and validation before any competition use. |
 
-The library is final at 2.0.0. The platform under it is WPILib 2027 alpha-7, which has changed
+The library is released at 2.0.1. The platform under it is WPILib 2027 alpha-7, which has changed
 `Mechanism` from an interface to a class and back across three builds, plus Systemcore OS beta 14
 and a Phoenix alpha, so expect to re-check a pin when any of them moves.
+
+---
+
+## In development: Catalyst Horizon (2.5.0)
+
+![Catalyst Horizon]({{ '/assets/banner-horizon.svg' | relative_url }})
+
+{: .warning }
+> **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1, which has
+> none of what follows. Horizon builds only from source on the `next/2.x-major` branch, and becomes
+> `main` when 2.5.0 is released.
+
+Horizon is the 2.x line carried on, not a fork: it only adds, and no existing class, method or
+telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
+
+| | |
+|---|---|
+| [Catalyst Core]({% link advanced/catalyst-core.md %}) | The loop kernel: knows which robot loop is running, so a device is read once per loop |
+| [Fault isolation]({% link advanced/fault-isolation.md %}) | One part of the program throwing does not stop the rest; the failure is counted and reported |
+| [Run reports]({% link advanced/run-reports.md %}) | One JSON file per run: opmodes, loop timing, bugs the library isolated |
+| [Pick and place]({% link advanced/pick-and-place.md %}) | `placement.reach`, `placement.target` (incl. `Scorer` and `PlacementCommands.score`), `placement.possession`, and `ReachGroup` inside `Superstructure` |
+| [Catalyst React]({% link advanced/react.md %}) | Reflexes: when a condition holds long enough, take a bounded, undoable action, one per group by priority |
+| [Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) | The NetworkTables names the handheld reads, checked in CI |
+| [Systemcore]({% link advanced/systemcore.md %}) | catalyst-agent 2.1.0 serves match logs and run reports; the released 2.0.1 line ships agent 2.0.3 |
+
+What it still needs on a robot: [Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %}).
 
 ---
 
@@ -393,6 +420,11 @@ driven: the bench list further up is the whole hardware story, and `SwerveSubsys
 | Skew correction | Pose-exponential discretization for swerve |
 | Collision zones | A named condition that should never be true. It **detects, it does not prevent** — the deprecated `SuperstructureCoordinator` logs a warning when one goes active. Staged actuation and interlocks on `Superstructure` are the current answer |
 | `SimDashboard` | Generic browser sim cockpit that adapts to any mechanism via `describe()` / `MechanismView`; sim-only, dependency-free |
+| [Catalyst Core]({% link advanced/catalyst-core.md %}) | **Horizon (2.5.0), not released.** `CatalystCore`, the loop kernel: a device is read once per loop |
+| [Fault isolation]({% link advanced/fault-isolation.md %}) | **Horizon (2.5.0), not released.** `CatalystFaults`: one part throwing does not stop the rest |
+| [Run reports]({% link advanced/run-reports.md %}) | **Horizon (2.5.0), not released.** `CatalystRunReport`: one JSON file per run |
+| [Pick and place]({% link advanced/pick-and-place.md %}) | **Horizon (2.5.0), not released.** Collision-free superstructure motion, scoring-target selection, possession sensing and handoff |
+| [Catalyst React]({% link advanced/react.md %}) | **Horizon (2.5.0), not released.** `Reflexes`: debounced, bounded responses to faults and events, one per group |
 | [`frc.lib.catalyst.fieldlab`](testing/fieldlab.html) | A planned, checkpointed measurement campaign for a real field: wheel radius, slip current, drive feedforward, odometry drift and a shot map, run in order and resumed across battery swaps; `tools/fieldlab.py` fits the log offline |
 
 ### Health and safety
@@ -512,12 +544,19 @@ Eleven single-file tools served from this site. Click and use — no clone, no i
 | [Tools](tools/) | The eleven browser tools — incl. Auto Builder + State Machine Visualizer |
 | [Examples](examples/) | Whole-robot examples |
 | [Testing](testing/) | Unit-testing Catalyst-based code |
+| [Catalyst Core]({% link advanced/catalyst-core.md %}), [Fault isolation]({% link advanced/fault-isolation.md %}), [Run reports]({% link advanced/run-reports.md %}), [Pick and place]({% link advanced/pick-and-place.md %}), [Catalyst React]({% link advanced/react.md %}), [Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) | Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1 |
+| [Qualifying Horizon (2.5.0)]({% link testing/qualifying-2-5.md %}) | What 2.5.0 still needs on a robot; unreleased |
 
 ---
 
 ## Release history
 
-**2.0.0** is the final release of the 2.x library; what is new since RC1 is at the top of the
+**Catalyst Horizon (2.5.0)** is in development and not released; it is the `[Unreleased]` section of
+the [CHANGELOG](https://github.com/TomAs-1226/FrcCatalyst/blob/main/CHANGELOG.md). **2.0.1**
+(19 November 2026) is the current release: fixes for what a new team would hit in its first week,
+among them a fresh project that could not build (LimelightLib was missing from the vendordep),
+PathPlanner paths fighting the default drive command, and Red-alliance start poses.
+**2.0.0** (5 November 2026) was the first release of the 2.x library; what was new since RC1 is in the
 [CHANGELOG](https://github.com/TomAs-1226/FrcCatalyst/blob/main/CHANGELOG.md). **2.0.0-beta.2** was the 2027 port, on the WPILib and Systemcore OS pair that actually run together.
 Alongside the port it fixes a defect worth knowing about even if you stay on 1.x: `CatalystMath`,
 `AllianceFlipUtil` and `VisionConfig` all defaulted to a **field width of 8.21 m**, 2024 Crescendo's

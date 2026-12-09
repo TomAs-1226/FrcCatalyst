@@ -52,15 +52,19 @@ SystemCheck check = SystemCheck.builder("PreMatch")
            0.5,
            () -> elevator.getMotor().getStatorCurrent() < 60,
            () -> elevator.getMotor().stop())
-    .timed("Intake follower aligned",
-           () -> intake.runAtVoltage(2.0),
+    .timed("Intake spins",
+           () -> intake.getMotor().setVoltage(2.0),
            0.5,
-           () -> followerMatchesLeaderSign(intake),        // your own helper
-           () -> intake.stop())
+           () -> intake.getMotor().getVelocity() > 1.0,    // rotations per second
+           () -> intake.getMotor().stop())
     .build();
 
 pit.menu().onTrue(check.run());
 ```
+
+`action` and `cleanup` are plain `Runnable`s run every loop, so they call the motor directly. A mechanism
+command such as `intake.runAtVoltage(2.0)` would only be built there, never scheduled, and nothing would
+move.
 
 Run it when nothing else is commanding the mechanisms — `SystemCheck`
 declares no subsystem requirements, so it's on you to run it in the pit

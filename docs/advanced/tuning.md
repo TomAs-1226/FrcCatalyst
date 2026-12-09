@@ -34,6 +34,7 @@ don't have to write the wiring yourself.
 |---|:---:|:---:|
 | `LinearMechanism` | ✓ | ✓ |
 | `RotationalMechanism` | ✓ | ✓ |
+| `TurretMechanism` | ✓ | ✓ |
 | `FlywheelMechanism` | ✓ | — |
 | `DifferentialWristMechanism` | ✓ | ✓ |
 
@@ -143,8 +144,8 @@ comparisons per mechanism per loop. Negligible.
 
 ## Tuning your own custom mechanism
 
-If you write your own `CatalystMechanism` subclass (e.g., a custom turret), use
-the same helper:
+If you write your own `CatalystMechanism` subclass (a mechanism none of the ones above
+covers; a turret already has `TurretMechanism`), use the same helper:
 
 ```java
 import frc.lib.catalyst.util.TunableGains;

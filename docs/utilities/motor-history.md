@@ -50,8 +50,8 @@ Copy it off whenever you like:
 scp systemcore@10.TE.AM.2:/home/systemcore/catalyst/motor-history.json .
 ```
 
-Or let the tools do it. With [catalyst-agent](../tools/systemcore-agent.md) 2.0.3 on the
-Systemcore, `http://10.TE.AM.2:4800/api/motor-history` is the file and
+Or let the tools do it. With [catalyst-agent]({% link advanced/systemcore.md %}) on the
+Systemcore (2.0.3 on the released 2.0.1 line), `http://10.TE.AM.2:9010/api/motor-history` is the file and
 `/api/motor-history.csv` is one row per motor; the Catalyst App's **Motor history** tool fetches
 either and saves it, and the Console's **Motor history** tile shows the live table.
 

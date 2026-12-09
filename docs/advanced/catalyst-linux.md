@@ -17,6 +17,12 @@ for it.
 
 ---
 
+{: .warning }
+> **Parts of this page describe Catalyst Horizon (2.5.0), which is not released.** The published vendordep
+> still installs 2.0.1. The `Possession/` names below and catalyst-agent 2.1.0, with its log and
+> run-report routes, build only from the `next/2.x-major` branch; the released 2.0.1 line ships
+> catalyst-agent 2.0.3, which has none of the 2.1.0 routes.
+
 [Catalyst Linux](https://github.com/TomAs-1226/CatalystLinux) runs on an M5Stack CardputerZero and
 is a pit companion for robots running Catalyst 2.x on Systemcore. It reaches the robot two ways,
 both read-only: NetworkTables 4 on port 5810, and the [Catalyst Agent]({% link advanced/systemcore.md %}#running-catalyst-on-the-systemcore-itself)
@@ -59,7 +65,7 @@ the file named for a key no longer publishes its last segment.
 | `Systemcore/BatteryVolts` | `system/SystemCoreStatus.java` | Battery on the glance page, the pit checklist, match trends |
 | `Systemcore/BrownedOut` | `system/SystemCoreStatus.java` | Brownout warning |
 | `Systemcore/BrownoutVolts` | `system/SystemCoreStatus.java` | The brownout threshold the battery is drawn against |
-| `Systemcore/CanUtilization` | `system/SystemCoreStatus.java` | The busiest CAN bus, per bus under `CanUtilization/<bus>` |
+| `Systemcore/CanUtilization` | `system/SystemCoreStatus.java` | CAN bus utilisation, 0-1: one array with an entry per bus, `can_s0` first; the handheld shows the busiest |
 | `Systemcore/CanDown` | `system/SystemCoreStatus.java` | A CAN bus that has gone down |
 | `Systemcore/CanDownCount` | `system/SystemCoreStatus.java` | How many have |
 | `Systemcore/CpuPercent` | `system/SystemCoreStatus.java` | Processor load |

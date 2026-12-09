@@ -123,8 +123,9 @@ honest way to say "unknown". In practice:
   those modules do not sit on.
 - `Chassis/BumperLengthMeters` is frame plus twice the bumper thickness, so it appears only when
   both of those were declared.
-- A desktop or simulation has no rio, so `Identity/RioSerial`, `Identity/RioComment` and
-  `Software/RioImage` are simply not there.
+- A desktop or simulation has no robot controller, so `Identity/ControllerSerial`,
+  `Identity/ControllerComment`, `Software/ControllerImage` and their `Rio` aliases are simply not there.
+  `Power/BrownoutVolts` and `Power/RecoveryVolts` are absent off-hardware too, and read as unknown.
 - A robot that runs none of the parts listed above publishes **no `Catalyst` group at all**, not a
   set of `false` flags. The group lists what came up; it does not enumerate what did not.
 - An empty list is treated as unknown rather than as "none". A robot with no cameras and a robot
@@ -209,8 +210,7 @@ Catalyst.
 | `Software/RobotCodeBuild` | declared |
 | `Software/WPILibVersion` | the runtime constant, not Catalyst's build-time pin |
 | `Software/JavaVersion` | `java.version` |
-| `Software/RioImage` | parsed off the rio's own image metadata |
-| `Software/FpgaVersion` | `RobotController.getFPGAVersion()` |
+| `Software/ControllerImage` | parsed off the controller's own image metadata. Also published as `Software/RioImage`, a deprecated alias |
 
 Phoenix, PathPlanner and PhotonVision versions are **not** published. They are pinned in Catalyst's
 `build.gradle` and nowhere else — none of the three exposes a runtime constant — and a robot project
@@ -261,7 +261,8 @@ actually measured.
 
 | Key | Source |
 |-----|--------|
-| `Power/BrownoutVolts` | `RobotController.getBrownoutVoltage()` |
+| `Power/BrownoutVolts` | `SystemCoreStatus.brownoutVolts()`, the threshold Systemcore publishes on its own NetworkTables server |
+| `Power/RecoveryVolts` | `SystemCoreStatus.recoveryVolts()`, the voltage it recovers from a brownout at |
 | `Power/Module` | `CTRE PDP` or `REV PDH`, from an attached `PowerDistribution` |
 | `Power/Channels` | channel count on that module |
 | `Power/ChannelsInUse` | declared, as `channel|what` rows |

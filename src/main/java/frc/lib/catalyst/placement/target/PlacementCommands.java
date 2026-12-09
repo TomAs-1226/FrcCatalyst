@@ -19,12 +19,20 @@ import org.wpilib.system.Timer;
  * Scorer scorer = new Scorer(selector, occupancy, new PlacementGate(), ApproachPlanner.Limits.of(0.45));
  *
  * controller.rightBumper().onTrue(PlacementCommands.score(PlacementCommands.Wiring.of(scorer)
- *         .pose(drive::getPose).velocity(drive::getFieldVelocity).yawRate(drive::getYawRate)
+ *         .pose(drive::getPose)
+ *         .velocity(() -> { var v = drive.getFieldRelativeSpeeds(); return new Translation2d(v.vx, v.vy); })
+ *         .yawRate(drive::getYawRateRadPerSec)
  *         .query(() -> TargetSelector.Query.any().onlyLevel(level))
- *         .mechanismReady(elevator::atGoal).holding(() -> intake.possession().holding())
- *         .driveTo(drive::driveTo).release(claw::setEjecting)
+ *         .mechanismReady(() -> elevator.atSetpoint(0.02))
+ *         .holding(() -> held.holding())
+ *         .driveTo(goal -> drive.driveTo(goal)).release(claw::setEjecting)
  *         .requiring(drive, claw)));
  * }</pre>
+ *
+ * <p>{@code drive.driveTo} and {@code claw.setEjecting} stand for the team's own code: whatever sends
+ * the drivetrain to a pose and runs the placing roller. {@code held} is the {@code Possession} the
+ * mechanism's {@code PossessionCore.update(now)} last returned; {@code holding()} stays true while it
+ * is releasing, until the piece is seen to leave.
  *
  * <p>{@code release} is called every loop with whether the mechanism should be releasing, and with
  * {@code false} when the command ends however it ends, so an interrupted attempt never leaves a roller

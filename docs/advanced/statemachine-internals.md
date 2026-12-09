@@ -29,7 +29,7 @@ It is not a how-to. If you want to *build* a superstructure, read
 re-explain them.
 
 {: .note }
-The honest short version of the #29 complaint: yes, there are 46 files, but 45 of them are
+The honest short version of the #29 complaint: yes, there are 47 files, but 46 of them are
 tiny. The actual engine — every decision, every arrival check, every timeout — lives in
 **one** file, `StateMachineCore.java`. Once you know that, the package stops being scary.
 
@@ -43,14 +43,14 @@ finite state machine with logging, is going to be a lot of *files* even though i
 *logic*. Counting them and being surprised is fair; but the count is almost entirely
 single-purpose value types, not engine code.
 
-The 46 files fall into four layers, and the layers matter because they are what keeps the
+The 47 files (not counting each package's `package-info.java`) fall into four layers, and the layers matter because they are what keeps the
 hard part testable:
 
 | Layer | Package | Files | What it is | WPILib? |
 |---|---|---|---|---|
 | **Core engine + value types** | `statemachine` | 20 | The FSM itself plus the plain values it speaks in | **None** |
 | **Goals** | `statemachine.goals` | 10 | One typed "where should this mechanism be" value per mechanism | None |
-| **Mechanism adapters** | `statemachine.mech` | 11 | One WPILib adapter per mechanism, plus the `Mechanisms` facade | Yes |
+| **Mechanism adapters** | `statemachine.mech` | 12 | One WPILib adapter per mechanism, the `Mechanisms` facade, and `ReachGroup` | Yes |
 | **Robot glue** | `statemachine.robot` | 5 | The `Subsystem` / `Command` / `Trigger` / logging layer | Yes |
 
 ### The core engine + value types (20 files, zero WPILib imports)
@@ -60,7 +60,7 @@ files, exactly **one** is the engine:
 
 | File | What it is |
 |---|---|
-| **`StateMachineCore.java`** | **The engine.** ~1940 lines, and everything below is a value it operates on. This is the file to read. |
+| **`StateMachineCore.java`** | **The engine.** ~2035 lines, and everything below is a value it operates on. This is the file to read. |
 | `Binding.java` | The one interface the engine knows about hardware — no WPILib types, so a test implements it in ten lines. |
 | `StateSpec.java` | What one state *means*: each mechanism's goal, entry guard, settle time, timeout, fault policy, enter/exit actions. |
 | `EdgeSpec.java` | What one transition means: guard, timeout, cost, and the actuation `stage(...)` ordering. |
@@ -92,11 +92,15 @@ identity equality would compare unequal to itself and rebuild its pursue command
 second (`LinearGoal`'s javadoc walks through exactly this trap, including the `-0.0` vs `0.0`
 edge). These files are almost all factory methods and normalisation — no control flow.
 
-### Mechanism adapters (11 files) — one adapter per mechanism, plus a facade
+### Mechanism adapters (12 files) — one adapter per mechanism, plus a facade
 
 `mech/`: `LinearBinding`, `RotationalBinding`, `WristBinding`, `FlywheelBinding`,
 `TurretBinding`, `ClawBinding`, `RollerBinding`, `WinchBinding`, `PneumaticBinding`,
-`ServoBinding`, and `Mechanisms`.
+`ServoBinding`, `Mechanisms`, and `ReachGroup`.
+
+`ReachGroup` is part of Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1. It
+runs the collision-free reach planner over several joints bound in one `Superstructure`; see
+[Pick and Place]({% link advanced/pick-and-place.md %}#reach-inside-the-state-machine-reachgroup).
 
 Each `*Binding` implements `Actuator<ThatGoal>` and is the single place that knows how to
 turn one goal into motor output for one mechanism type: build the pursue command, measure
@@ -193,7 +197,13 @@ accident; it is the whole reason the machine is coherent within a loop:
 // Superstructure.periodic()
 engine.setEnabled(org.wpilib.driverstation.RobotState.isEnabled());
 engine.step();
+for (int i = 0; i < reachGroups.size(); i++) {
+    reachGroups.get(i).update();
+}
 ```
+
+The loop after `step()` updates each `ReachGroup` the builder bound joints into (Catalyst Horizon, 2.5.0,
+not released; the published vendordep installs 2.0.1). Without one, the list is empty.
 
 Here is the tick, end to end:
 
@@ -340,8 +350,9 @@ mechanism's `pursueCommand(goal)` and **hosts** it. Hosting means it calls the i
 `initialize()` / `execute()` / `isFinished()` / `end()` **directly**, rather than handing it to
 the scheduler. That is legal — those methods are public and the scheduler does nothing else to
 a leaf command — but it is only correct with careful bookkeeping: never calling `execute()`
-after `isFinished()` returned true, never calling `end()` twice, and swallowing every
-exception so nothing escapes into `Scheduler.run()` and kills the robot loop. On
+after `isFinished()` returned true, never calling `end()` twice, and catching every
+`RuntimeException` so it does not escape into `Scheduler.run()` and kill the robot loop. An `Error` is
+not caught. On
 arrival it optionally swaps to a `holdCommand(goal)` (used by open-loop mechanisms like a winch
 that would otherwise keep driving into a hard stop; closed-loop ones like the elevator return
 `null` and keep pursuing, since Motion Magic holding a setpoint *is* the correct hold).
@@ -366,11 +377,11 @@ the exact log key and the likely cause.
 | **It says it arrived, but the mechanism is not there** | `Bindings/<key>/AtGoal`, `Bindings/<key>/Error`, `Bindings/<key>/Tolerance`, `Bindings/<key>/Observable` | The tolerance is too loose, or `Observable=false` means arrival for that goal is a *settle timer*, not a real sensor — it "arrived" by waiting, not by measuring. Tighten the tolerance or make arrival observable. |
 | **It never arrives / it times out** | `WaitingOn`, `BlockerDetail`, `Progress`, `ElapsedSeconds` / `TimeoutSeconds`, `Counters/Timeouts` | `WaitingOn` lists the gating mechanisms still short; `BlockerDetail` gives the live numbers (`elevator err 0.520 m > 0.020 m`) plus any binding `Note`. Cause is usually a mechanism that physically can't reach the goal, an out-of-range/unresolved preset, or a deadline that is simply too short. |
 | **A mechanism will not move at all** | `Bindings/<key>/Owned`, `Blocker` (`yielded:<key>`), `Counters/Yields` | `Owned=false` means a *driver command* currently holds that subsystem — the engine has yielded it. Expected during an override; if unexpected, something else set a default command or is holding the requirement. |
-| **The whole machine froze** | `Ticks`, `Enabled`, `Phase` | `Ticks` is the heartbeat — if it stopped incrementing, `step()` is not being called (the `Superstructure` was never added as a subsystem, or `periodic()` throws upstream). `Enabled=false` freezes deadlines and issues no goals. |
+| **The whole machine froze** | `Ticks`, `Enabled`, `Phase` | `Ticks` is the heartbeat — if it stopped incrementing, `step()` is not being called (the `Superstructure` was never added as a subsystem, or `periodic()` throws upstream). In Catalyst Horizon (2.5.0, not released; the published vendordep installs 2.0.1) a throwing `periodic()` is isolated instead and filed as `<name>.periodic`; see [Fault Isolation]({% link advanced/fault-isolation.md %}). `Enabled=false` freezes deadlines and issues no goals. |
 | **It faulted** | `Faulted`, `FaultReason`, `Phase` (`FAULTED`) | A deadline blew in `strict(true)` mode, or a fault policy escalated. `FaultReason` carries the shortfall. Call `clearFault()` (or the `clearFault()` command) before it will accept requests again. Run a practice match with `strict(false)` to convert faults into warnings while you tune tolerances. |
 | **State shows a `?` / unconfirmed** | `StateConfirmed`, `Phase` | `StateConfirmed=false` — the machine knows its last *proven* state but is not currently confirmed there (post-timeout, post-abort, or never seeded). This is invariant I1 doing its job, not a bug. |
 | **Config error at build (won't deploy)** | The thrown `StateMachineConfigException` message; also `Graph/Warnings` | `build()` aggregates **every** problem into one exception: undeclared states, duplicate binding keys, unknown presets (with the list of valid ones), out-of-range setpoints, unreachable states, a `RECOVER_TO` with no `recoverTo(...)`, a subsystem with two bindings. Read the numbered list — every line is one fix. |
-| **What can I do from here right now?** | `LegalTargets`, `Graph/Edges`, `Graph/Dot` | `LegalTargets` is the live set of targets that would be accepted this instant (guards and interlocks applied). `Graph/Dot` is Graphviz source — paste it into any viewer to see the graph you *actually* declared versus the one you thought you did. |
+| **What can I do from here right now?** | `LegalTargets`, `Graph/Edges`, `Graph/Dot` | `LegalTargets` is the set of targets that would be accepted (guards and interlocks applied). In Catalyst Horizon (2.5.0, not released; the published vendordep installs 2.0.1) it is recomputed at once when the state, phase, enabled, fault or confirmation changes, and otherwise at 10 Hz, so a guard that flips shows within a tenth of a second. `Graph/Dot` is Graphviz source — paste it into any viewer to see the graph you *actually* declared versus the one you thought you did. |
 | **What just happened, in order?** | `Transition/History`, `Transition/Outcome`, `Transition/Trigger`, `Transition/Detail`, `Transition/Arrivals` | Newest-first record of every transition with who triggered it (`op.y`, `auto:leftThree`), the outcome (`ARRIVED` / `TIMED_OUT` / `ABORTED` / `REJECTED` / `SUPERSEDED` / `SEEDED`), and per-mechanism arrival reports. This is your black box. |
 
 Two channels work with **no dashboard at all**, which is exactly when you need them most:
@@ -384,7 +395,7 @@ numbers.
 ## 7. Reading the code
 
 If you want to read the engine itself, read `StateMachineCore.java` in this order. Following
-the data instead of the line numbers makes the ~1830 lines tractable:
+the data instead of the line numbers makes the ~2035 lines tractable:
 
 1. **`step()`** — the entry point, called once per loop. Short; it is a dispatcher. Read it
    first to see the shape of a tick, then follow what it calls.

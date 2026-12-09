@@ -362,30 +362,55 @@ System.out.println("Max speed: " + config.estimateMaxSpeed() + " m/s");
 
 ### The in-repo suite
 
-`./gradlew test` on FrcCatalyst itself runs **427 JUnit tests** across 37 test classes. They all run
-on a laptop with no HAL, no NetworkTables and no command scheduler, for the reasons described above.
+`./gradlew test` on FrcCatalyst itself runs **1,519 JUnit tests** across 161 test classes, counted
+on this branch, which carries the unreleased Catalyst Horizon (2.5.0) packages. They all run on a
+laptop. Most need no HAL at all; the rest load the HAL, NetworkTables and the command scheduler
+in-process, as described above.
 
 | Package | Tests | What it covers |
 |---|---|---|
-| `physics` | 314 | The state estimator, contact and collision, slip and stability, projectile and prediction, parameter identification, diagnostics, and the ground-truth validation suite |
-| `statemachine` | 49 | The engine — see the breakdown below |
-| `identity` | 28 | What `SpecSheet` records, what it refuses to record, and the geometry `RobotIdentity` derives |
-| `util` | 22 | `AimingSolver` and the vector solver, `AllianceFlipUtil`, `LoopMonitor` |
-| `mechanisms` | 11 | Config validation and pure math only: flywheel torque-current config, servo config, turret continuous-angle wrap |
-| `subsystems` | 3 | The swerve sim yield guard |
+| `physics` | 455 | The state estimator, contact and collision, slip and stability, projectile and prediction, parameter identification, diagnostics, and the ground-truth validation suite |
+| `placement` | 258 | **Horizon (2.5.0), not released.** `reach` (planner, follower, model, `ReachCommands`), `target` (`ScoringMap`, `TargetOccupancy`, `TargetSelector`, `PlacementGate`, `ApproachPlanner`, `Scorer`) and `possession` (`PieceSignal`, `PossessionCore`, `HandoffCore`, `PieceInventory`) |
+| `util` | 146 | `AimingSolver` and the vector solver, `AllianceFlipUtil`, `LoopMonitor` and the other utilities |
+| `subsystems` | 136 | Swerve and vision, including the swerve sim yield guard |
+| `autonomy` | 88 | The decision cores |
+| `hardware` | 82 | Motor and IMU wrappers, the CAN bus planner and the CAN registry |
+| `statemachine` | 71 | The engine — see the breakdown below — plus `Superstructure` and, on Horizon, `ReachGroup` |
+| `command` | 49 | The command facade, requirements, and faults in commands and periodics |
+| `system` | 42 | Systemcore status and availability, CAN utilization decoding |
+| `identity` | 41 | What `SpecSheet` records, what it refuses to record, and the geometry `RobotIdentity` derives |
+| `core` | 39 | **Horizon (2.5.0), not released.** `CatalystCore`, `CatalystFaults` and `CatalystRunReport` |
+| `fieldlab` | 21 | The Field Lab campaign |
+| `opmode` | 20 | `CatalystOpMode` |
+| `driverstation`, `react` | 15 each | The driver board; reflexes |
+| `mechanisms` | 12 | Config validation and pure math only: flywheel torque-current config, servo config, turret continuous-angle wrap |
+| `behavior` | 11 | The behavior framework |
+| `logging` | 7 | The logging core |
+| `goal` | 5 | `GoalDirector` telemetry |
+| `RobotBootIntegrationTest` | 6 | The robot booting in-process |
 
 Physics dominates the count because physics is where a wrong answer is invisible: an estimator that
 is confidently wrong looks exactly like one that is right, until the robot misses.
 
-**49 of them cover the state machine engine**, split across five files:
+**52 of them cover the state machine engine**, split across six files:
 
 | Area | Tests | What it pins down |
 |---|---|---|
 | Graph and validation | 12 | Undeclared states and unreachable states fail the build; every problem is reported, not just the first; an undeclared edge is refused rather than attempted |
 | Truth invariants | 10 | `current()` is only ever a proven state; a timeout leaves the machine where the robot actually is; `isAt` stays a live measurement rather than a latch |
-| Transitions and staging | 11 | Stage N waits for stage N-1; guards, entry guards and interlocks block with the right reason; abort and override behaviour |
+| Transitions and staging | 13 | Stage N waits for stage N-1; guards, entry guards and interlocks block with the right reason; abort and override behaviour |
 | Telemetry cadence | 9 | The log schema is written at the right rate, and edge-detected keys do not churn |
 | Robustness | 7 | A throwing guard fails closed instead of crashing the loop; after a timeout the machine can be commanded back to its proven state; diagnostics track the goals actually being pursued |
+| Loop cost | 1 | Holding a state costs little garbage per tick |
+
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** Horizon's
+> [fault isolation]({% link advanced/fault-isolation.md %}) keeps a robot running when one part
+> throws, which in a test session also makes a fault easy to miss. Turn on
+> `CatalystFaults.alarmOnFault(true)`, or pass `-Dcatalyst.alarmOnFault=true` to the JVM, and the
+> first fault raises an alarm that stays raised. An `AssertionError` is not isolated, so a failed
+> assertion still fails its test. What Horizon still needs on a robot is on
+> [Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %}).
 
 The mechanism *classes* are not in this count. Their configs and their maths are — a `Config`
 builder is pure Java and a turret's wrap arithmetic has no motor in it — but driving a mechanism

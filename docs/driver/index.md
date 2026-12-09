@@ -78,6 +78,10 @@ events.onTrigger(RobotSafety.trippedTrigger(),Pattern.LONG,       Channel.BOTH);
 }
 ```
 
+On Catalyst Horizon (2.5.0), not released (the published vendordep installs 2.0.1), a program with its
+own loop, such as a `TimedRobot`, also calls `CatalystCore.beginLoop()` once at the top of each loop;
+`CatalystOpMode` already does. See [Catalyst Core]({% link advanced/catalyst-core.md %}).
+
 ### Patterns
 
 | Pattern | Duration | Use |

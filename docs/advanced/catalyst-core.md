@@ -20,7 +20,7 @@ The loop kernel: the one place that knows which robot loop is running, and the t
 ---
 
 {: .warning }
-> **This page describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
 > 2.0.1, and the `frc.lib.catalyst.core` package is not in it. It builds only from the `next/2.x-major`
 > branch.
 >

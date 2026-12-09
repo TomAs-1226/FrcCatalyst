@@ -434,8 +434,9 @@ public final class CatalystRunReport {
 
     /** For tests: forget the run, stop writing, and allow {@link #start(Path)} again. */
     static void reset() {
+        Thread thread;
         synchronized (LOCK) {
-            Thread thread = writer;
+            thread = writer;
             if (thread != null) {
                 thread.interrupt();
             }
@@ -448,6 +449,15 @@ public final class CatalystRunReport {
             open = null;
             OP_MODES.clear();
             NOTES.clear();
+        }
+        // Wait for a save already under way, outside the lock it takes: otherwise its file can appear
+        // after the caller has moved on, such as into a test's temporary directory being deleted.
+        if (thread != null && thread != Thread.currentThread()) {
+            try {
+                thread.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 }

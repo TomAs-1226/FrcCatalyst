@@ -68,7 +68,7 @@ PhysicsCore physics = PhysicsCore.builder()
     .kinematics(drive.getDrivetrain().getKinematics())
     .poseSource(drive::getPose)
     .chassisSpeedsSource(drive::getChassisSpeeds)     // robot-relative
-    .moduleStatesSource(drive::getModuleStates)
+    .moduleStatesSource(drive::getModuleVelocities)
     .accelerationSource(() -> new Translation2d(imu.getAccelX(), imu.getAccelY()))
     .yawRateSource(() -> Units.degreesToRadians(imu.getRate()))
     .releaseDelaySeconds(0.12)                        // measure it once against a log
@@ -362,7 +362,9 @@ Pose3d gripper = robot.fieldPoseOf("Arm", drive.getPose()).get();  // field-rela
 
 Links form a transform tree, so `childOf` composes properly: raise the elevator and the arm goes with
 it. That also gives you the **field-relative end-effector pose** placement games want, without
-hand-rolling a transform chain every season.
+hand-rolling a transform chain every season. For aiming at and scoring on a target with it, see
+[Pick and place]({% link advanced/pick-and-place.md %}) — Catalyst Horizon (2.5.0), not released; the
+published vendordep installs 2.0.1.
 
 > **Watch the sign on rotational links.** Right-handed rotation about `+Y` takes `+X` toward `−Z`, so
 > a *positive* angle pitches the far end *down*. Most arms count up as positive, which is the
@@ -770,10 +772,10 @@ constants file.
 > it is why the roadmap carries explicit kill criteria.
 
 
-## Opt-in bounded motion integrity (alpha-7 source candidate)
+## Opt-in bounded motion integrity
 
 Enable `.withMotionObserver(true)` to expose `physics.motion()` alongside the legacy native pose.
-This API is in the alpha-7 source branch; it does not imply a newly published Maven release.
+Added in 2.0.0-rc.1 and included in the published 2.0.0 and 2.0.1. It is opt-in and off by default.
 `physics.state().pose()` still passes through native drivetrain pose. `motion().pose()` is a separate
 guarded translation estimate, and neither API writes native odometry.
 
@@ -820,7 +822,7 @@ Telemetry is under `Catalyst/Physics/Motion/`: `Pose`, `Mode`, `Usable`, `NeedsA
 blocked wheelspin, sensor dropouts, and continuing spin during camera reanchor before control use.
 
 
-## Optional gyro-constrained wheel-position shadow pose (alpha-7 source candidate)
+## Optional gyro-constrained wheel-position shadow pose
 
 Build with `.withMotionObserver(true).withGyroWheelOdometry(moduleLocations)` for a diagnostic trial.
 Control defaults off. Only after sensor-timing/changing-steering qualification, explicitly add
@@ -849,7 +851,8 @@ odometry uncertainty, not calibrated covariance. Positive finite vision uncertai
 Heading stays gyro-derived. Observations never clear persistent motion faults by themselves.
 Position reset preserves faults; a verified stationary seed is separate. Module ending angles
 approximate each interval; mounting yaw, IMU lever arm, contact and sustained inertial drift remain
-physical validation requirements. This is source-branch functionality, not a new Maven release.
+physical validation requirements. Added in 2.0.0-rc.1 and included in 2.0.0 and 2.0.1; it is opt-in and
+not yet qualified on a robot.
 
 
 `lastAcceptedShadowPoseFix()` exposes timestamped pre-correction capture innovation. Use it as
@@ -869,8 +872,9 @@ exposes the actual policy. Explicit control integration is covered by determinis
 not a claim of native/physical changing-steering qualification.
 
 
-## Optional camera-trajectory motion recovery (alpha-7 source candidate)
+## Optional camera-trajectory motion recovery
 
+Added in 2.0.0-rc.1 and included in 2.0.0 and 2.0.1.
 Use `.withMotionObserver(true).withVisionRecovery(true)` to opt in; default is off. Supply only
 qualified real-camera captures through `observeRecoveryPose(PoseObservation)` after normal native
 fusion and camera/field/spin checks. Ordinary `observe()` calls do not populate recovery evidence.

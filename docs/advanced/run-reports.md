@@ -20,7 +20,7 @@ One JSON file per run of the robot program, saying what happened in it, and a to
 ---
 
 {: .warning }
-> **This page describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
 > 2.0.1, and `CatalystRunReport` is not in it. It builds only from the `next/2.x-major` branch.
 >
 > **Not yet run on a Systemcore.** The file format and the writer are covered by desktop tests
@@ -129,6 +129,11 @@ the `notes` object and are printed by the reader tool.
 A Python script that reads run reports and says what went wrong. It uses the standard library only. It is in
 the library repository's `tools/` directory; on a Systemcore the files are in
 `/home/systemcore/catalyst/runs`, so copy that directory off the robot and point the tool at the copy.
+
+The [Systemcore agent]({% link advanced/systemcore.md %}#running-catalyst-on-the-systemcore-itself) serves
+them over HTTP from catalyst-agent 2.1.0, which is part of Horizon and not released (the released 2.0.1 line
+ships agent 2.0.3): `/api/runs` lists every report newest first with its verdict, `/api/runs/<name>` is one
+report, `/api/runs/latest` the newest, and `/api/system` carries the newest run's summary as `lastRun`.
 
 ```
 python tools/catalyst-run-report.py                    # the newest run in ./catalyst-runs

@@ -380,7 +380,7 @@ public final class CatalystFaults {
         return out;
     }
 
-    /** The count for one unit; zero when it has never failed. */
+    /** One unit's record: its failure count (zero when it has never failed) and last message. */
     public static Fault of(String name) {
         return unit(name).snapshot();
     }

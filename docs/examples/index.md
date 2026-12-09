@@ -314,6 +314,13 @@ public RobotContainer() {
 }
 ```
 
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+> `statemachine.mech.ReachGroup` replaces an `edge(...).stage(...)` that exists only to keep the arm
+> clear: bind the joints with `reach.linear("elevator", ...)` and `reach.rotational("arm", ...)` in
+> place of `Mechanisms.linear` and `Mechanisms.rotational`, and the group plans a collision-free path
+> between states. See [Pick and place]({% link advanced/pick-and-place.md %}).
+
 ### Command Bindings
 
 ```java

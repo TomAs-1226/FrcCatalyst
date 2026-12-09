@@ -28,17 +28,17 @@ shims, because carrying both would have meant every class in the library branchi
 | Gradle | 8.x | **9.4.1+** |
 | Commands | v2 | **v3** |
 | CAN buses | 1 | **5** |
-| Latest | `v1.12.0` | `v2.0.0` |
+| Latest | `v1.12.0` | `v2.0.1` |
 | Docs | [1.x docs](https://tomas-1226.github.io/FrcCatalyst/v1/) | you are reading them |
 
 {: .warning }
 > **Match the release to your supported controller and season.** This 2.x source targets WPILib
 > 2027 alpha-7 and Systemcore OS beta 14, not roboRIO/WPILib 2026. The maintainer reports Catalyst
 > was competition-tested at SoCal Showdown and performed well. That historical deployment does
-> not qualify the changes made since, including those new in 2.0.0, or the separate ARES 2.0 prototype.
+> not qualify the changes made since, including those new in 2.0.0 and 2.0.1, or the separate ARES 2.0 prototype.
 
 {: .note }
-> **Published release and 2.x vendordep: `v2.0.0`.** 2.0.0 is the library's final release; the
+> **Published release and 2.x vendordep: `v2.0.1`.** 2.0.1 is the library's current release; the
 > platform under it (WPILib 2027 alpha-7, Systemcore OS beta 14, Phoenix alpha) is still prerelease,
 > and desktop tests are not on-robot qualification. The 2.x vendordep stays at its `/beta/` address
 > on purpose, so every RC1 robot sees the update; roboRIO projects keep the stable address and 1.12.0.
@@ -50,11 +50,50 @@ shims, because carrying both would have meant every class in the library branchi
 
 ---
 
+## Unreleased: Catalyst Horizon (2.5.0)
+
+{: .warning }
+> **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1. Horizon builds
+> only from source on the `next/2.x-major` branch, and becomes `main` when 2.5.0 is released.
+
+What is in it so far is the `[Unreleased] — 2.5.0 — Catalyst Horizon` section of the
+[CHANGELOG](https://github.com/TomAs-1226/FrcCatalyst/blob/main/CHANGELOG.md): the
+[Catalyst Core]({% link advanced/catalyst-core.md %}) loop kernel,
+[fault isolation]({% link advanced/fault-isolation.md %}),
+[run reports]({% link advanced/run-reports.md %}),
+[pick and place]({% link advanced/pick-and-place.md %}), catalyst-agent 2.1.0 and the
+[Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) contract. What it still needs on a
+robot is on [Qualifying Horizon (2.5.0) on a robot]({% link testing/qualifying-2-5.md %}).
+
+## v2.0.1
+
+*19 November 2026* - [release and artifacts](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1)
+
+Ready for new teams: a vetting pass before teams arrive in numbers — a fresh install from the
+published vendordep, the quickstart compiled as written, and a read of every package for bugs a team
+would hit in its first week. Each fix has a regression test; the CHANGELOG has the full list.
+
+- **A fresh robot project could not build.** The vendordep now carries LimelightLib, which WPILib
+  could not otherwise resolve.
+- **PathPlanner paths fought the default drive command.** Path helpers, `AutoSelector` and
+  `DynamicAutoBuilder` now wrap with `LegacyCommands.fromPathPlanner`, so a path displaces the
+  drivetrain's default command.
+- **Red-alliance start poses** from `AutoSelector.selectedStartingPose()` and
+  `DynamicAutoBuilder.alliancePose` are flipped correctly.
+- **Staged transitions and `Superstructure.goTo`:** an aborted transition no longer swings later
+  stages, and `goTo` ends after an abort or a non-strict timeout.
+- **Current limits and homing:** supply limits above 40 A stay where you set them, and
+  `homeOnCurrent` ignores the mechanism's own soft limits.
+- Fixes in simulation, vision, `LimelightTriggers`, `LEDSubsystem`, `RobotSafety`, `AlertManager`,
+  `MotorHistory` (its history file is now opt-in in simulation), `SimDashboard` and others.
+- The quickstart, examples and driver docs use the 2027 controller names, and the example project's
+  vendordeps are the 2027 set.
+
 ## v2.0.0
 
 *5 November 2026* - [release and artifacts](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.0)
 
-The final 2.0.0 release, from `main`: the 2.x line moved there from `upgrade/alpha-7` and the
+The 2.0.0 release, from `main`: the 2.x line moved there from `upgrade/alpha-7` and the
 roboRIO 1.x line moved to branch `1.x`. It targets WPILib `2027.0.0-alpha-7`, Phoenix
 `26.70.0-alpha-2` with 26.70.x device firmware, LimelightLib `2.0.0-beta9-alpha7`, optional
 PathPlanner `2027.0.0-alpha-4.1`, Java 25 and Systemcore OS beta 14.

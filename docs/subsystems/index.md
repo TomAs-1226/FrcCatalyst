@@ -37,6 +37,14 @@ Wraps CTRE Tuner X generated swerve code. Teams generate their drivetrain using 
 - **Slow mode** — toggleable speed multiplier for precision
 - **Auto-align** — drive while auto-rotating to a target heading
 
+{: .note }
+> **Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+> `SwerveSubsystem` fetches the drivetrain state from Phoenix at most once per robot loop while
+> [Catalyst Core]({% link advanced/catalyst-core.md %}) is running (`CatalystOpMode` ticks it), so
+> pose, heading, velocity and the module arrays in one loop all come from one read; when the kernel is
+> not running every call goes to Phoenix as before. To drive to a scoring target and release as one
+> command, see `PlacementCommands.score` in [Pick and place]({% link advanced/pick-and-place.md %}).
+
 ```java
 SwerveSubsystem drive = new SwerveSubsystem(
     TunerConstants.createDrivetrain(),
@@ -198,7 +206,7 @@ test.a().onTrue(WheelRadiusCalibration.builder(swerve)
 The corrected radius + a copy-paste constant publish to
 `/Catalyst/Calibration/WheelRadius/...`.
 
-### SlipCurrentCalibration (Unreleased)
+### SlipCurrentCalibration
 
 Measures Phoenix's **slip current** — the drive's stator current limit
 (`kSlipCurrent`) — instead of keeping a number copied from another robot. A

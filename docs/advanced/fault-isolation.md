@@ -20,7 +20,7 @@ One part of the robot program throwing does not stop the rest, and what went wro
 ---
 
 {: .warning }
-> **This page describes Catalyst 2.5.0, which is not released.** The published vendordep still installs
+> **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
 > 2.0.1, and `CatalystFaults` is not in it. It builds only from the `next/2.x-major` branch.
 >
 > **Covered by desktop tests, not run on a robot.** The behaviour below is tested against the real command
@@ -125,7 +125,7 @@ Reading them:
 ```java
 CatalystFaults.bugs();      // every Bug so far, oldest first
 CatalystFaults.faults();    // every failed unit as a Fault(unit, count, lastMessage)
-CatalystFaults.of("Vision");// one unit's count; zero when it has never failed
+CatalystFaults.of("Vision");// one unit's Fault: its count (zero when it has never failed) and last message
 CatalystFaults.total();     // failures isolated since the program started, over every unit
 CatalystFaults.lastUnit();  // the unit that failed most recently, or empty
 ```

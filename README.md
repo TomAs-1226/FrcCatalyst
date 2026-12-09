@@ -21,7 +21,7 @@
 entire robot, physics, autonomy and telemetry — configured through builders instead of rewritten
 every season.
 
-Catalyst 2.0.0 is Rev 2 of that library, and it is the library's final 2.0.0 release. The platform
+Catalyst 2.0 is Rev 2 of that library; 2.0.1 is its current release. The platform
 under it (WPILib 2027 alpha-7, Systemcore OS beta 14, Phoenix alpha) is still prerelease. New computer, new JVM, new command framework underneath —
 and **974 of its 986 public methods kept their name.** Of the twelve that did not, nine were
 Commands v2 lifecycle overrides that no team ever called (`initialize`, `execute`, `end`,
@@ -30,7 +30,7 @@ migration notes. That is what a second generation is supposed to cost you, and i
 hold this release to.
 
 ```gradle
-implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.0'
+implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.1'
 ```
 
 <p align="center">
@@ -41,17 +41,18 @@ implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.0'
 
 Which Catalyst goes on which robot is kept on one page,
 **[Versions and compatibility](https://tomas-1226.github.io/FrcCatalyst/versions.html)**. As of
-16 October 2026:
+8 December 2026:
 
 | If you are | Use |
 |---|---|
-| On a Systemcore with CTRE motors | **2.0.0** on `main`, on JitPack: WPILib 2027.0.0-alpha-7, Systemcore OS image 14, Phoenix 6 **26.70.0-alpha-2**. Your devices need 26.70.x firmware. |
+| On a Systemcore with CTRE motors | **2.0.1** on `main`, on JitPack: WPILib 2027.0.0-alpha-7, Systemcore OS image 14, Phoenix 6 **26.70.0-alpha-2**. Your devices need 26.70.x firmware. |
 | Competing this season on a roboRIO | **1.12.0**: tag `v1.12.0`, WPILib 2026.2.1, on JitPack. It lives on branch `1.x`; its documentation is at [/v1/](https://tomas-1226.github.io/FrcCatalyst/v1/). |
+| Trying what comes next | **Catalyst Horizon (2.5.0)** on `next/2.x-major`. **Not released**: source build only, same stack as `main`. The published vendordep installs 2.0.1. See [In development: Catalyst Horizon](#in-development-catalyst-horizon-250). |
 | Still on Systemcore image 13 | **2.0.0-alpha.5** on `systemcore-alpha6`, WPILib 2027.0.0-alpha-6, Phoenix 26.50.0-alpha-1. Source build only — WPILib alpha-6 is on no public Maven. Nothing new lands here. |
 
 **The alpha-7 line could not drive a CTRE robot until 2026-09-18**, because no Phoenix was built for
 WPILib alpha-7. Phoenix 26.70.0-alpha-2 fixed that and this line moved to it, which is why the two
-2.x lines were merged back together and why this is the line 2.0.0 ships from. Moving a robot here
+2.x lines were merged back together and why this is the line 2.0.0 and 2.0.1 ship from. Moving a robot here
 means re-flashing every TalonFX, CANcoder and Pigeon to 26.70.x firmware; budget an afternoon, not a
 `git checkout`.
 
@@ -63,7 +64,7 @@ checked out beside this repository. It only reads, and needs nothing beyond Pyth
 number in Maven local is whatever `build.gradle` said when that build was published, which is not
 always the tag with the same number; the script says which commit each one really is.
 
-`v2.0.0` is the library's final release; the platform under it (WPILib 2027 alpha-7, Systemcore OS
+`v2.0.1` is the library's current release; the platform under it (WPILib 2027 alpha-7, Systemcore OS
 beta 14, Phoenix alpha) is still prerelease, and desktop tests are not on-robot qualification. These
 docs are served at the site root and, under the old address, at `/beta/`. See "What state this is
 in" below.
@@ -99,14 +100,15 @@ unticked box was not.
 | | | |
 |:--|:--|:--|
 | **&#9745;** | **2.0.0 source validation** | The tagged release passed the full library/example CI; see the release for exact evidence and known limitations |
-| **&#9744;** | **On-robot qualification of 2.0.0** | Desktop tests are not on-robot qualification; the changes new since RC1 need their own robot validation |
+| **&#9744;** | **On-robot qualification of 2.0.0 / 2.0.1** | Desktop tests are not on-robot qualification; the changes new since RC1 need their own robot validation |
+| **&#9744;** | **Catalyst Horizon (2.5.0)** | Not released. Desktop tests only; what it needs on a robot is listed in [Qualifying 2.5.0](docs/testing/qualifying-2-5.md) |
 | **&#9632;** | **Historical competition use** | The maintainer reports Catalyst was competition-tested at SoCal Showdown and performed well |
 
 2.0.0 includes the regression fixes from the October 15 current-library audit, and what proved
 itself on team 5805's robot through CAMIS 2026 (see the changelog). Desktop tests do not establish
 robot qualification; historical release notes below describe their named builds.
 
-The library is final at 2.0.0; the platform under it is not. It is pinned to WPILib `2027.0.0-alpha-7`, which has
+The library is released at 2.0.1; the platform under it is still prerelease. It is pinned to WPILib `2027.0.0-alpha-7`, which has
 already changed `Mechanism` from an interface to a class and back across three builds, and it
 requires **Systemcore OS beta 14** — a build against alpha-7 aborts on beta 13 before your robot
 code runs, so a mismatch looks like a robot that deploys and then does nothing.
@@ -114,7 +116,7 @@ code runs, so a mismatch looks like a robot that deploys and then does nothing.
 **It can drive CTRE devices, as of 2026-09-18.** Phoenix 6 `26.70.0-alpha-2` is the first build for
 WPILib alpha-7, and this line moved to it. **It requires 26.70.x device firmware** — every TalonFX,
 CANcoder and Pigeon has to be re-flashed, so moving a robot onto this line is an afternoon of work,
-not a `git checkout`. The 2.0.0 source pins optional PathPlanner `2027.0.0-alpha-4.1` and includes
+not a `git checkout`. The 2.0.1 source pins optional PathPlanner `2027.0.0-alpha-4.1` and includes
 WPILib's Commands v2 bridge while Catalyst uses Commands v3. PathPlanner remains `compileOnly`:
 a robot that uses it needs its matching vendordep and Maven repository. Source compilation is not
 hardware or autonomous-path qualification.
@@ -188,14 +190,14 @@ https://tomas-1226.github.io/FrcCatalyst/beta/vendordep/FrcCatalyst.json
 Install the **Phoenix 6** vendordep too, at 26.70.0-alpha-2 or later — Catalyst builds on it, and
 anything older was built for WPILib alpha-6 and will not link here.
 
-**PathPlanner is optional.** The 2.0.0 source compiles against `2027.0.0-alpha-4.1` and includes
+**PathPlanner is optional.** The 2.0.1 source compiles against `2027.0.0-alpha-4.1` and includes
 the Commands v2 bridge. PathPlanner itself remains `compileOnly`; add the matching vendor dependency
 if your robot uses it. Missing or incompatible configuration is reported rather than silently enabled.
 
 PhotonVision has no 2027 build, so `PhotonSource` is excluded from the source set — use
 `LimelightSource`.
 
-> **That URL installs 2.0.0.** The `/beta/` in it is kept on purpose: every rc.1 robot's `jsonUrl`
+> **That URL installs 2.0.1.** The `/beta/` in it is kept on purpose: every rc.1 robot's `jsonUrl`
 > already points there, so they see the update. A roboRIO / WPILib 2026 project keeps
 > `https://tomas-1226.github.io/FrcCatalyst/vendordep/FrcCatalyst.json`, which still installs 1.12.0.
 > See [installation and compatibility](docs/getting-started/installation.md).
@@ -211,7 +213,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.frccatalyst:FrcCatalyst:2.0.0"
+    implementation "com.frccatalyst:FrcCatalyst:2.0.1"
 }
 ```
 </details>
@@ -300,6 +302,47 @@ The limits, plainly:
 Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aarch64 libraries, and
 `robot.jar` had the same SHA-256 across a clean rebuild.
 
+## In development: Catalyst Horizon (2.5.0)
+
+<p align="center">
+  <img src="docs/assets/banner-horizon.svg" alt="Catalyst Horizon" width="100%"/>
+</p>
+
+> **Catalyst Horizon (2.5.0) is not released.** It builds only from source on the `next/2.x-major`
+> branch, on the same stack as `main`. The published vendordep installs 2.0.1, which has none of what
+> follows. Horizon becomes `main` when 2.5.0 is released.
+
+Horizon is the 2.x line carried on, not a fork: everything below is additive, and no existing class,
+method or telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
+What it adds:
+
+- **Catalyst Core**, a loop kernel (`core.CatalystCore`): it knows which robot loop is running, so a
+  device, and `SwerveSubsystem`'s drivetrain state, is read once per loop. `CatalystOpMode` ticks it;
+  a program with its own loop calls `CatalystCore.beginLoop()`.
+  [Catalyst Core](docs/advanced/catalyst-core.md)
+- **Fault isolation** (`core.CatalystFaults`): one part of the program throwing does not stop the
+  rest; the failure is counted and reported.
+  [Fault isolation](docs/advanced/fault-isolation.md)
+- **Run reports** (`core.CatalystRunReport`): one JSON file per run, read by
+  `tools/catalyst-run-report.py`. [Run reports](docs/advanced/run-reports.md)
+- **Pick and place**: `placement.reach` (collision-free superstructure motion, `ReachCommands.moveTo`),
+  `placement.target` (`ScoringMap`, `TargetOccupancy`, `TargetSelector`, `PlacementGate`, and
+  `Scorer` with `PlacementCommands.score` to score as one command) and `placement.possession`
+  (`PossessionCore`, `HandoffCore`, `PieceInventory`). `statemachine.mech.ReachGroup` puts the reach
+  planner inside `Superstructure`. [Pick and place](docs/advanced/pick-and-place.md)
+- **Catalyst React** (`react.Reflexes`): reflexes. When a condition has held long enough, take a
+  bounded, undoable action, one per group by priority, with every engagement in telemetry and the run
+  report. [Catalyst React](docs/advanced/react.md)
+- **catalyst-agent 2.1.0**: the Systemcore agent serves match logs and run reports
+  (`/api/logs`, `/api/runs`). The released 2.0.1 line ships agent 2.0.3.
+  [Systemcore](docs/advanced/systemcore.md)
+- **The Catalyst Linux handheld contract**: the NetworkTables names the handheld reads, checked in
+  CI by `tools/check-handheld-contract.py`. [Catalyst Linux handheld](docs/advanced/catalyst-linux.md)
+- **The robot bundle** (`gradle/catalyst-bundle.gradle`, above).
+
+What it still needs on a robot before 2.5.0 is released: [Qualifying Horizon (2.5.0) on a
+robot](docs/testing/qualifying-2-5.md).
+
 ## Getting help
 
 - **A bug**: open a [GitHub Issue](https://github.com/TomAs-1226/FrcCatalyst/issues) and fill in the
@@ -317,7 +360,8 @@ Say which versions you are on: **Catalyst, WPILib, Phoenix 6 and the Systemcore 
 The 2027 port. Commands v3, Java 25, five CAN buses, and a control system that reports on itself.
 
 **Required:** two JVM flags (see above), Java 25, Gradle 9.4.1+, and Systemcore OS beta 14. CTRE
-devices also need a Phoenix 6 release for alpha-7, which does not exist yet.
+devices also need a Phoenix 6 release for alpha-7, which did not exist yet when beta.2 was released
+(Phoenix 26.70.0-alpha-2 has existed since 2026-09-18).
 
 New because the platform is new:
 
@@ -860,6 +904,11 @@ The Shoot-On-The-Fly stack, hardened and proven. Backward compatible.
 ```
 frc.lib.catalyst
 |
++-- core/               The loop kernel (2.5.0, Horizon — not released)
+|   +-- CatalystCore        Which robot loop is running; a device is read once per loop
+|   +-- CatalystFaults      Fault isolation: one part throwing does not stop the rest
+|   +-- CatalystRunReport   One JSON file per run: opmodes, loop timing, bugs
+|
 +-- hardware/           Motor, encoder, gyro wrappers
 |   +-- CatalystMotor       TalonFX with builder config + telemetry + fault detection
 |   +-- CatalystEncoder     CANcoder wrapper
@@ -892,11 +941,19 @@ frc.lib.catalyst
 |   |                            TurretGoal, ClawGoal, RollerGoal, WinchGoal,
 |   |                            PneumaticGoal, ServoGoal
 |   +-- mech/Mechanisms          Factory facade: 10 typed bindings + 4 escape-hatch tiers
+|   +-- mech/ReachGroup          Reach planner inside Superstructure (2.5.0, Horizon — not released)
 |   +-- robot/Superstructure     Public entry point — builder, commands, triggers
+|
++-- placement/           Pick and place (2.5.0, Horizon — not released)
+|   +-- reach/                   Collision-free superstructure motion: ReachPlanner, ReachCommands
+|   +-- target/                  ScoringMap, TargetOccupancy, TargetSelector, Scorer, PlacementCommands
+|   +-- possession/              PossessionCore, HandoffCore, PieceInventory
+|
++-- react/               Reflexes: Reflex, Response, Reflexes, Conditions (2.5.0, Horizon — not released)
 |
 +-- io/                  Hardware-abstraction layer (v0.3)
 |   +-- *MechanismInputs            Per-loop input snapshots (replay-friendly)
-|   +-- *MechanismIO                Hardware contracts; default Phoenix 6 impls land in v0.4
+|   +-- *MechanismIO                Hardware contracts; no Phoenix 6 implementations ship
 |
 +-- logging/             In-house logging core (v0.3)
 |   +-- CatalystLog                 Static facade — swap sinks at robot init
@@ -975,6 +1032,11 @@ LinearMechanism elevator = new LinearMechanism(
 );
 ```
 
+**Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+`elevator.track(DoubleSupplier metersSupplier)` follows a setpoint re-read every loop (clamped to the
+range, NaN ignored) until something ends the command, the way `RotationalMechanism.track` already
+lets an arm.
+
 ### RotationalMechanism
 
 For arms, wrists, turrets, and hoods.
@@ -1033,6 +1095,11 @@ RollerMechanism intake = new RollerMechanism(
 // Auto-stops when game piece detected
 intake.intake();
 ```
+
+**Catalyst Horizon (2.5.0), not released; the published vendordep installs 2.0.1.** On Horizon,
+`intake.getVelocity()` returns the measured roller velocity in rotations per second, after the gear
+ratio. `getSpeed()` is the applied voltage as a fraction, so only `getVelocity()` drops when a game
+piece loads the roller.
 
 ### ClawMechanism
 
@@ -1361,7 +1428,7 @@ exercises the library in simulation across every mechanism type.
 
 ## Requirements
 
-Catalyst 2.0.0 (`v2.0.0`), the 2.x line on `main`:
+Catalyst 2.0.1 (`v2.0.1`), the 2.x line on `main`:
 
 | Dependency | Version |
 |-----------|---------|

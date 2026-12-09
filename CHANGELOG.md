@@ -5,9 +5,10 @@ All notable changes to FrcCatalyst are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] — 2.5.0 — Pick and place
+## [Unreleased] — 2.5.0 — Catalyst Horizon
 
-Work in progress toward 2.5.0. Everything here is additive: no existing class, method or telemetry
+Horizon is the name of the line from 2.5.0 on. It continues the 2.x line rather than forking it: every
+2.0.x commit is in it, and when 2.5.0 is released Horizon becomes `main`. Work in progress toward 2.5.0. Everything here is additive: no existing class, method or telemetry
 key changes. All three packages are pure logic with the clock and every measurement passed in, so
 they are exercised by unit tests with simulated joints and sensors; none of it has run on a robot.
 
@@ -162,6 +163,19 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   attempts to reach a file outside the log folders. Tested on a desktop against fixtures, not
   installed on a Systemcore, so the log folder there is the one WPILib documents, not one observed.
 
+- **Catalyst React: reflexes (`frc.lib.catalyst.react`).** Catalyst notices a motor running hot, a
+  sagging battery, a stale reading, a lost piece and a part of the program that threw, and left what
+  to do about it to an `if` in each team's `periodic()`: engaged on one noisy sample, never undone,
+  fighting the other code that sets the same thing, and absent from the log. A `Reflex` is that `if`
+  done once: a condition that must hold `after` seconds to engage and be gone `clearsAfter` seconds to
+  release, a `cooldown`, an `atMost` limit after which it gives up, and a group in which only the
+  highest priority is in effect, released before its replacement engages in the same loop. `Reflexes`
+  runs them with the clock passed in; a throwing condition counts as false and a throwing response is
+  recorded under `React.<name>` in `CatalystFaults`, and one whose engage threw still gets its
+  release. After `publish()`, `React/<name>/{State,Engaged,Engagements,Reason}` and `React/Engaged`
+  are published and each engagement is noted in the run report. `Conditions` has thresholds, a stale
+  reading, a lost piece and a new fault. 15 tests in `ReflexesTest`; not run on a robot.
+
 - **A scoring attempt as one command.** `Scorer` is the loop the pick-and-place guide sketched and left
   to each team: choose a target, line up at the standoff, drive in, wait for the release gate, release,
   and call the target filled only when the piece is seen to leave. A new target resets the approach and
@@ -171,6 +185,14 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   it to the drivetrain and the mechanism, and tells the release to stop however the command ends. In
   the tests a simulated robot 2 m off and facing the wrong way scores with every release within 2 cm of
   the target. Not run on a robot.
+
+- **The documentation, brought up to date.** Every page was checked against the code on this branch.
+  Pages that still called 2.0.0 the final release, or said the vendordep installs it, now say 2.0.1;
+  examples that named methods which do not exist (`getModuleStates`, a four-argument SysId config, a
+  system check that built a command every loop) are fixed; the agent port in the motor-history page is
+  9010; and every page that describes Horizon work says it is not released. `docs/assets/banner-horizon.svg`
+  is Horizon's banner; it replaces `banner.svg` when 2.5.0 is released, because `versions.test.mjs` holds
+  `banner.svg` to the version the vendordep installs.
 
 - **What a mechanism holds is published, when asked.** `PossessionCore.publishAs("Intake")` writes
   each decision under `/Catalyst/Possession/Intake/`: `State`, `Holding`, `Confidence`, `Degraded`,
