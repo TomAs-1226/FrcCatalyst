@@ -85,6 +85,23 @@ the file named for a key no longer publishes its last segment.
 Besides these it reads, by pattern rather than name, any key ending in `TemperatureC` (the hottest
 mechanism), and `FMSInfo/` and `/SmartDashboard/Field/Robot` from WPILib itself.
 
+## Published for it, not yet read
+
+Names this library publishes for the handheld that its current release does not read yet. They are
+held to the same rule, and checked the same way.
+
+| Key | Published by | What it is for |
+|---|---|---|
+| `Possession/<mechanism>/State` | `placement/possession/PossessionCore.java` | `EMPTY`, `ACQUIRING`, `HELD`, `RELEASING` or `LOST`, from `PossessionCore.publishAs("<mechanism>")` |
+| `Possession/<mechanism>/Holding` | `placement/possession/PossessionCore.java` | Whether a piece is in it as far as anyone knows |
+| `Possession/<mechanism>/Reason` | `placement/possession/PossessionCore.java` | Why, in words: "dropped at t=…" names the sensor that saw it go |
+| `Possession/<mechanism>/Drops` | `placement/possession/PossessionCore.java` | Pieces lost without a commanded release, since the program started |
+
+`Confidence`, `Degraded`, `SecondsInState` and `Acquisitions` sit beside them. A mechanism publishes
+only when its code calls `publishAs`, so the handheld finds them by listing `Possession/`. Why a
+superstructure move was refused is already published: a `ReachGroup` refusal is the state machine's
+`Blocker`, under the prefix the team gave its `CatalystStateMachineLog`.
+
 ## Changing one of these
 
 Add the new name next to the old one, publish both for a full season, and say so in the CHANGELOG

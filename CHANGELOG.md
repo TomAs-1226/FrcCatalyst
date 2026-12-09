@@ -162,6 +162,14 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   attempts to reach a file outside the log folders. Tested on a desktop against fixtures, not
   installed on a Systemcore, so the log folder there is the one WPILib documents, not one observed.
 
+- **What a mechanism holds is published, when asked.** `PossessionCore.publishAs("Intake")` writes
+  each decision under `/Catalyst/Possession/Intake/`: `State`, `Holding`, `Confidence`, `Degraded`,
+  `Reason`, `SecondsInState`, `Acquisitions` and `Drops`. `Possession.reason` was documented as
+  published telemetry and nothing published it. A dropped piece is the thing a pit crew most wants
+  to see between matches, on a dashboard or the Catalyst Linux handheld, which lists every child of
+  `Possession/`. A core not asked to publish writes nothing, so the package stays pure logic in
+  tests. The keys are built once, and written on every `update`.
+
 - **What the Catalyst Linux handheld reads is written down and checked.** The handheld reads 30
   NetworkTables names under `/Catalyst/` and five Agent routes, and a rename on this side showed up
   there only as an empty row. `docs/advanced/catalyst-linux.md` lists each name, the file that

@@ -1,5 +1,6 @@
 package frc.lib.catalyst.placement.possession;
 
+import frc.lib.catalyst.logging.CatalystLog;
 import frc.lib.catalyst.placement.possession.PieceSignal.Presence;
 import frc.lib.catalyst.placement.possession.PieceSignal.Role;
 import frc.lib.catalyst.placement.possession.Possession.State;
@@ -111,6 +112,9 @@ public final class PossessionCore {
     private double lastDropSeconds = Double.NaN;
     private String lostReason = "";
 
+    /** The telemetry keys, built once by {@link #publishAs}; null while this core publishes nothing. */
+    private String[] keys;
+
     /** A core with {@link Config#defaults()}. */
     public PossessionCore(PieceSignal... signals) {
         this(Config.defaults(), signals);
@@ -135,6 +139,41 @@ public final class PossessionCore {
         }
         this.config = config;
         this.signals = signals.clone();
+    }
+
+    // ------------------------------------------------------------------ telemetry
+
+    /**
+     * Publish every decision under {@code /Catalyst/Possession/<name>/}: {@code State},
+     * {@code Holding}, {@code Confidence}, {@code Degraded}, {@code Reason}, {@code SecondsInState},
+     * {@code Acquisitions} and {@code Drops}, written by each {@link #update}.
+     *
+     * <p>Off unless asked, so the core stays pure logic in tests. The Catalyst Linux handheld lists
+     * every child of {@code Possession/} and shows what each mechanism holds, and a {@code LOST}
+     * piece is the one thing a pit crew most wants to see between matches. The key names are API.
+     *
+     * @param name the mechanism's name, such as {@code "Intake"}; not blank and without {@code /}
+     * @return this core
+     */
+    public PossessionCore publishAs(String name) {
+        if (name == null || name.isBlank() || name.contains("/")) {
+            throw new IllegalArgumentException("possession needs a plain name to publish under, got \"" + name + "\"");
+        }
+        String base = "Possession/" + name.strip() + "/";
+        keys = new String[] {base + "State", base + "Holding", base + "Confidence", base + "Degraded",
+                base + "Reason", base + "SecondsInState", base + "Acquisitions", base + "Drops"};
+        return this;
+    }
+
+    private void publish(Possession p) {
+        CatalystLog.log(keys[0], p.state().name());
+        CatalystLog.log(keys[1], p.holding());
+        CatalystLog.log(keys[2], p.confidence());
+        CatalystLog.log(keys[3], p.degraded());
+        CatalystLog.log(keys[4], p.reason());
+        CatalystLog.log(keys[5], p.secondsInState());
+        CatalystLog.log(keys[6], (long) p.acquisitions());
+        CatalystLog.log(keys[7], (long) p.drops());
     }
 
     // ------------------------------------------------------------------ intents
@@ -265,8 +304,12 @@ public final class PossessionCore {
         } else {
             confidence = belief;
         }
-        return new Possession(state, confidence, degraded, nowSeconds - stateSince, reason,
+        Possession decided = new Possession(state, confidence, degraded, nowSeconds - stateSince, reason,
                 acquisitions, drops);
+        if (keys != null) {
+            publish(decided);
+        }
+        return decided;
     }
 
     private String releasing(double now, double present, boolean directKnown, boolean seesNothing,
