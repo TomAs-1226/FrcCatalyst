@@ -162,6 +162,16 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   attempts to reach a file outside the log folders. Tested on a desktop against fixtures, not
   installed on a Systemcore, so the log folder there is the one WPILib documents, not one observed.
 
+- **A scoring attempt as one command.** `Scorer` is the loop the pick-and-place guide sketched and left
+  to each team: choose a target, line up at the standoff, drive in, wait for the release gate, release,
+  and call the target filled only when the piece is seen to leave. A new target resets the approach and
+  the gate; from the moment of release the target is locked, so an operator changing the preferred face
+  mid-release does not drive the robot off it. It ends `SCORED`, `NO_PIECE`, `NO_TARGET`, `JAMMED` (still
+  holding 1 s after releasing) or `TIMED_OUT` (8 s), each with a reason. `PlacementCommands.score` binds
+  it to the drivetrain and the mechanism, and tells the release to stop however the command ends. In
+  the tests a simulated robot 2 m off and facing the wrong way scores with every release within 2 cm of
+  the target. Not run on a robot.
+
 - **What a mechanism holds is published, when asked.** `PossessionCore.publishAs("Intake")` writes
   each decision under `/Catalyst/Possession/Intake/`: `State`, `Holding`, `Confidence`, `Degraded`,
   `Reason`, `SecondsInState`, `Acquisitions` and `Drops`. `Possession.reason` was documented as

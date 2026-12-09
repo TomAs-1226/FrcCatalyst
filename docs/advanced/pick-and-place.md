@@ -49,10 +49,11 @@ first into the state machine:
 | `placement.possession` | Do I hold a piece, and did the handoff to the next mechanism work? |
 | `statemachine.mech.ReachGroup` | The reach planner, inside a `Superstructure`. |
 
-Nothing in `placement` touches hardware or NetworkTables, and the planning and decision classes do not touch
-the scheduler either. Every reading and the clock are arguments, which is why a whole match of decisions can
-run in a unit test. The two places that do meet the command scheduler are `ReachCommands`, which builds
-commands, and `ReachGroup`, which plugs into `Superstructure`.
+Nothing in `placement` touches hardware, and the planning and decision classes do not touch the scheduler
+either. Every reading and the clock are arguments, which is why a whole match of decisions can run in a unit
+test. The places that do meet the command scheduler are `ReachCommands` and `PlacementCommands`, which build
+commands, and `ReachGroup`, which plugs into `Superstructure`. The one that writes to NetworkTables is
+`PossessionCore`, and only after `publishAs(name)`.
 
 ---
 
@@ -422,6 +423,53 @@ Blockers are reported in this fixed order (`PlacementGate.BLOCKER_ORDER`): `bad 
 `lateral error`, `along error`, `heading error`, `linear speed`, `angular speed`, `mechanism not ready`,
 `settling`. Naming one makes the log and the driver see one clear reason instead of a row of red lights.
 
+### One attempt: `Scorer` and `PlacementCommands.score`
+
+The loop above, with the parts that are easy to get nearly right done once. `Scorer` holds one attempt:
+choose a target, line up, drive in, wait for the gate, release, and call the target filled only when the
+piece is seen to leave.
+
+```java
+Scorer scorer = new Scorer(selector, occupancy, new PlacementGate(), ApproachPlanner.Limits.of(0.45));
+
+controller.rightBumper().onTrue(PlacementCommands.score(PlacementCommands.Wiring.of(scorer)
+        .pose(drive::getPose).velocity(drive::getFieldVelocity).yawRate(drive::getYawRate)
+        .query(() -> TargetSelector.Query.any().onlyLevel(level))
+        .mechanismReady(elevator::atGoal)
+        .holding(() -> intake.possession().holding())
+        .driveTo(drive::driveTo)
+        .release(claw::setEjecting)
+        .requiring(drive, claw)));
+```
+
+`drive::driveTo` and `claw::setEjecting` stand in for your own code, as above. `release` is called every loop
+with whether to eject, and with `false` when the command ends however it ends, so a cancelled attempt never
+leaves a roller running.
+
+What it does that the sketch leaves out:
+
+- **A new target starts the approach over.** The phase goes back to `PRE_ALIGN` and the gate is reset.
+- **The target is locked from the moment of release.** An operator changing the preferred face mid-release
+  does not drive the robot off the target it is ejecting on. The lock is let go when the attempt ends.
+- **Filled means the piece left.** The target is marked `FILLED` when `holding` goes false after the release,
+  not when the release was asked for.
+
+`scorer.outcome()` says how it ended:
+
+| Outcome | When |
+|---|---|
+| `SCORED` | The piece left on the target, now marked filled |
+| `NO_PIECE` | Nothing was held when it started, or the piece was lost on the way in |
+| `NO_TARGET` | No target was legal for the query |
+| `JAMMED` | Still holding `releaseSeconds` (1 s) after the release |
+| `TIMED_OUT` | No release within `attemptSeconds` (8 s); the reason carries the gate's last blocker |
+
+`scorer.last().reason()` is one line for the log or the driver: the approach while lining up, the gate's
+blocker while it is closed, and how it ended. The limits are `new Scorer.Limits(attemptSeconds,
+releaseSeconds)`. In the 2.5.0 tests a simulated robot two metres off and facing the wrong way lines up, drives
+in, releases within 2 cm of the target and scores; a piece that will not leave ends `JAMMED` with the target
+still open.
+
 ---
 
 ## Possession: holding a piece, and handing it on
@@ -531,8 +579,10 @@ physically possible, and the refusal itself says which sensor to distrust. Drive
 - The reach planner's clearance, the selector's hysteresis, the gate's dwell and the possession rules are
   covered by unit tests under `src/test/java/frc/lib/catalyst/placement/` with simulated joints and sensors.
   `ReachGroup` has `ReachGroupTest` and, through a real `Superstructure`, `SuperstructureReachTest`.
+  `Scorer` and `PlacementCommands` have `ScorerTest`, against a simulated holonomic robot.
 - No part of it has run on a robot. Treat every tolerance, margin and default on this page as a starting
   point to be checked on your own mechanism.
+  [Qualifying 2.5.0 on a robot]({% link testing/qualifying-2-5.md %}) lists what to check.
 - A 2D side-view model sees only the plane it is drawn in.
 
 ## See also
