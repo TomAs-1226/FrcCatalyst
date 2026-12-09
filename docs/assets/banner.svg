@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FrcCatalyst Horizon. Version 2.0.1 installs today; Horizon, the 2.5.0 line, is in development. The word Horizon rising over the curved edge of a planet, with light breaking over the rim. Plan the reach, place the piece, keep the loop alive. WPILib 2027, Systemcore, Commands v3.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FrcCatalyst Horizon. Version 2.0.1 installs today; Horizon, the 2.5.0 line, is in development. The word Horizon rising over the curved edge of a planet, with light breaking over the rim. Built for what’s beyond the bumpers. WPILib 2027, Systemcore, Commands v3.">
   <title>FrcCatalyst Horizon</title>
 
   <!--
@@ -91,7 +91,7 @@
 
     <!-- On the dark side: what it is for, and what it runs on. -->
     <text x="56" y="314" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17"
-          font-weight="600" fill="#e6e7ea">Plan the reach. Place the piece. Keep the loop alive.</text>
+          font-weight="600" fill="#e6e7ea">Built for what’s beyond the bumpers.</text>
     <text x="1144" y="314" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
           font-size="14" font-weight="500" fill="#83858d">WPILib 2027 · Systemcore · Commands v3</text>
   </g>
