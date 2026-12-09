@@ -11,9 +11,9 @@ desktop app versions are separate from library versions.
 
 | Robot platform | Library | Branch | Required source stack | Install and docs |
 |---|---|---|---|---|
-| Systemcore / WPILib 2027 alpha-7 | **2.0.1** | `main` | Java 25, WPILib 2027.0.0-alpha-7, Phoenix 26.70.0-alpha-2 and 26.70.x device firmware | [2.0.1 release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1), [installation](getting-started/installation.html); these docs |
+| Systemcore / WPILib 2027 alpha-7 | **2.0.1** | tag `v2.0.1` | Java 25, WPILib 2027.0.0-alpha-7, Phoenix 26.70.0-alpha-2 and 26.70.x device firmware | [2.0.1 release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1), [installation](getting-started/installation.html); these docs |
 | roboRIO / WPILib 2026 | **1.12.0** | `1.x` | Java 17, WPILib 2026.2.1; use the 2026 vendor libraries | [1.x documentation](https://tomas-1226.github.io/FrcCatalyst/v1/) |
-| Systemcore / WPILib 2027 alpha-7, unreleased | **Horizon (2.5.0)**, in progress | `next/2.x-major`; becomes `main` when 2.5.0 is released | The same as 2.0.1; its Systemcore agent is catalyst-agent 2.1.0, also unreleased | Source build only, not released; the published vendordep installs 2.0.1. The 2.5.0 pages say so on each |
+| Systemcore / WPILib 2027 alpha-7, unreleased | **Horizon (2.5.0)**, in progress | `main` (since 8 December 2026) | The same as 2.0.1; its Systemcore agent is catalyst-agent 2.1.0, also unreleased | Source build only, not released; the published vendordep installs 2.0.1. The 2.5.0 pages say so on each |
 | Existing Systemcore alpha-6 project | Historical, source-only (2.0.0-alpha.5) | `systemcore-alpha6` | Its original alpha-6 stack and image 13 | Keep its matching source checkout; use the 2.x migration guide before changing the stack |
 
 `main` is the 2.x line. The roboRIO line moved to branch `1.x`, and `upgrade/alpha-7`, where 2.0.0-rc.1

@@ -21,7 +21,7 @@ One JSON file per run of the robot program, saying what happened in it, and a to
 
 {: .warning }
 > **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
-> 2.0.1, and `CatalystRunReport` is not in it. It builds only from the `next/2.x-major` branch.
+> 2.0.1, and `CatalystRunReport` is not in it. It builds only from source on `main`.
 >
 > **Not yet run on a Systemcore.** The file format and the writer are covered by desktop tests
 > (`CatalystRunReportTest`). The directory the report goes to on a Systemcore and the write timing there are

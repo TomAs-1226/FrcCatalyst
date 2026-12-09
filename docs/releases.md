@@ -54,7 +54,8 @@ shims, because carrying both would have meant every class in the library branchi
 
 {: .warning }
 > **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1. Horizon builds
-> only from source on the `next/2.x-major` branch, and becomes `main` when 2.5.0 is released.
+> only from source on `main`, which has carried it since 8 December 2026; 2.0.1's source is the
+> `v2.0.1` tag.
 
 What is in it so far is the `[Unreleased] — 2.5.0 — Catalyst Horizon` section of the
 [CHANGELOG](https://github.com/TomAs-1226/FrcCatalyst/blob/main/CHANGELOG.md): the

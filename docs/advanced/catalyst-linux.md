@@ -20,7 +20,7 @@ for it.
 {: .warning }
 > **Parts of this page describe Catalyst Horizon (2.5.0), which is not released.** The published vendordep
 > still installs 2.0.1. The `Possession/` names below and catalyst-agent 2.1.0, with its log and
-> run-report routes, build only from the `next/2.x-major` branch; the released 2.0.1 line ships
+> run-report routes, build only from source on `main`; the released 2.0.1 line ships
 > catalyst-agent 2.0.3, which has none of the 2.1.0 routes.
 
 [Catalyst Linux](https://github.com/TomAs-1226/CatalystLinux) runs on an M5Stack CardputerZero and

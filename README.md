@@ -45,9 +45,9 @@ Which Catalyst goes on which robot is kept on one page,
 
 | If you are | Use |
 |---|---|
-| On a Systemcore with CTRE motors | **2.0.1** on `main`, on JitPack: WPILib 2027.0.0-alpha-7, Systemcore OS image 14, Phoenix 6 **26.70.0-alpha-2**. Your devices need 26.70.x firmware. |
+| On a Systemcore with CTRE motors | **2.0.1** (tag `v2.0.1`), on JitPack: WPILib 2027.0.0-alpha-7, Systemcore OS image 14, Phoenix 6 **26.70.0-alpha-2**. Your devices need 26.70.x firmware. |
 | Competing this season on a roboRIO | **1.12.0**: tag `v1.12.0`, WPILib 2026.2.1, on JitPack. It lives on branch `1.x`; its documentation is at [/v1/](https://tomas-1226.github.io/FrcCatalyst/v1/). |
-| Trying what comes next | **Catalyst Horizon (2.5.0)** on `next/2.x-major`. **Not released**: source build only, same stack as `main`. The published vendordep installs 2.0.1. See [In development: Catalyst Horizon](#in-development-catalyst-horizon-250). |
+| Trying what comes next | **Catalyst Horizon (2.5.0)** on `main`. **Not released**: source build only, same stack as 2.0.1. The published vendordep installs 2.0.1. See [In development: Catalyst Horizon](#in-development-catalyst-horizon-250). |
 | Still on Systemcore image 13 | **2.0.0-alpha.5** on `systemcore-alpha6`, WPILib 2027.0.0-alpha-6, Phoenix 26.50.0-alpha-1. Source build only — WPILib alpha-6 is on no public Maven. Nothing new lands here. |
 
 **The alpha-7 line could not drive a CTRE robot until 2026-09-18**, because no Phoenix was built for
@@ -308,9 +308,9 @@ Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aa
   <img src="docs/assets/banner-horizon.svg" alt="Catalyst Horizon" width="100%"/>
 </p>
 
-> **Catalyst Horizon (2.5.0) is not released.** It builds only from source on the `next/2.x-major`
-> branch, on the same stack as `main`. The published vendordep installs 2.0.1, which has none of what
-> follows. Horizon becomes `main` when 2.5.0 is released.
+> **Catalyst Horizon (2.5.0) is not released.** It is on `main` and builds only from source. The
+> published vendordep installs 2.0.1, which has none of what follows; 2.0.1's source is the `v2.0.1`
+> tag.
 
 Horizon is the 2.x line carried on, not a fork: everything below is additive, and no existing class,
 method or telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
@@ -1428,7 +1428,7 @@ exercises the library in simulation across every mechanism type.
 
 ## Requirements
 
-Catalyst 2.0.1 (`v2.0.1`), the 2.x line on `main`:
+Catalyst 2.0.1 (`v2.0.1`), the released 2.x line:
 
 | Dependency | Version |
 |-----------|---------|

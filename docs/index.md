@@ -111,8 +111,8 @@ and a Phoenix alpha, so expect to re-check a pin when any of them moves.
 
 {: .warning }
 > **Catalyst Horizon (2.5.0) is not released.** The published vendordep installs 2.0.1, which has
-> none of what follows. Horizon builds only from source on the `next/2.x-major` branch, and becomes
-> `main` when 2.5.0 is released.
+> none of what follows. Horizon builds only from source on `main`, which has carried it since
+> 8 December 2026; 2.0.1's source is the `v2.0.1` tag.
 
 Horizon is the 2.x line carried on, not a fork: it only adds, and no existing class, method or
 telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.

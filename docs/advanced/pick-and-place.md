@@ -21,7 +21,7 @@ Collision-free superstructure motion, scoring-target selection, and knowing whet
 
 {: .warning }
 > **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
-> 2.0.1, and none of the classes below are in it. They are on the `next/2.x-major` branch and build only
+> 2.0.1, and none of the classes below are in it. They are on `main` and build only
 > from source. Do not plan a robot around them yet.
 >
 > **None of this has run on a robot.** The three packages are pure logic with the clock and every

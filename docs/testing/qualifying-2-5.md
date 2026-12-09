@@ -19,7 +19,7 @@ desktop tests; none of it has run on a robot.
 
 ## How to use this page
 
-Work down it on a practice robot built from the `next/2.x-major` branch, with catalyst-agent 2.1.0 installed
+Work down it on a practice robot built from `main`, with catalyst-agent 2.1.0 installed
 (`cd agent && ./build.sh`). Each check says what to do, what passing looks like, and where to read the answer.
 Write the result beside each one, with the date and the robot. A check that fails is a bug against 2.5.0, not
 a footnote: the release waits for it.

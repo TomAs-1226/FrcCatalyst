@@ -57,7 +57,7 @@ beta 14, Phoenix 6 alpha) is still prerelease, and desktop tests are not on-robo
 Release notes and artifacts are on the
 [GitHub release](https://github.com/TomAs-1226/FrcCatalyst/releases/tag/v2.0.1).
 
-Catalyst Horizon (2.5.0) is not released: it builds only from source on the `next/2.x-major` branch,
+Catalyst Horizon (2.5.0) is not released: it builds only from source on `main`,
 and it is not what the vendordep or the JitPack coordinate installs.
 
 {: .note }

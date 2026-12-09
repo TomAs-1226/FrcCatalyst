@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased] — 2.5.0 — Catalyst Horizon
 
 Horizon is the name of the line from 2.5.0 on. It continues the 2.x line rather than forking it: every
-2.0.x commit is in it, and when 2.5.0 is released Horizon becomes `main`. Work in progress toward 2.5.0. Everything here is additive: no existing class, method or telemetry
+2.0.x commit is in it, and it has been `main` since 8 December 2026; 2.0.1's source is the `v2.0.1` tag. Work in progress toward 2.5.0. Everything here is additive: no existing class, method or telemetry
 key changes. All three packages are pure logic with the clock and every measurement passed in, so
 they are exercised by unit tests with simulated joints and sensors; none of it has run on a robot.
 

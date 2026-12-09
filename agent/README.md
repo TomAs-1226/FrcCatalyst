@@ -21,7 +21,7 @@ All of it is already in `/proc` and `/sys`. The agent serves it over HTTP so Con
 
 > **Version 2.1.0 is part of Catalyst Horizon (2.5.0), which is not released.** The match-log and
 > run-report routes below (`/api/logs`, `/api/logs/<name>`, `/api/runs`, `/api/runs/<name>`) and the
-> `routes` list in `/api/health` are new in 2.1.0 and build only from the `next/2.x-major` branch. The
+> `routes` list in `/api/health` are new in 2.1.0 and build only from source on `main`. The
 > released 2.0.1 line ships catalyst-agent 2.0.3, which has none of them.
 
 ## The robot program

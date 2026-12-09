@@ -21,7 +21,7 @@ Reflexes: the robot answers its own faults and events by itself, safely and visi
 
 {: .warning }
 > **This page describes Catalyst Horizon (2.5.0), which is not released.** The published vendordep still installs
-> 2.0.1, and `frc.lib.catalyst.react` is not in it. It builds only from the `next/2.x-major` branch.
+> 2.0.1, and `frc.lib.catalyst.react` is not in it. It builds only from source on `main`.
 >
 > **Not yet run on a robot.** Every timing and every group rule on this page is covered by desktop tests
 > (`ReflexesTest`) against a made-up clock.

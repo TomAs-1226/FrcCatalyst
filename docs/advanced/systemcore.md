@@ -401,7 +401,7 @@ Every route is a GET that answers JSON:
 
 [Catalyst Linux handheld]({% link advanced/catalyst-linux.md %}) lists which of these the handheld
 uses, [Run Reports]({% link advanced/run-reports.md %}) what a run report holds, and the agent's
-[README](https://github.com/TomAs-1226/FrcCatalyst/blob/next/2.x-major/agent/README.md) on the Horizon branch
+[README](https://github.com/TomAs-1226/FrcCatalyst/blob/main/agent/README.md)
 describes each reply.
 
 It is read-only, and that is a boundary rather than a limitation: Console is read-only by design, and
