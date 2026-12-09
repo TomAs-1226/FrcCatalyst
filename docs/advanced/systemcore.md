@@ -2,7 +2,7 @@
 layout: default
 title: Systemcore & WPILib 2027
 parent: Advanced
-nav_order: 12
+nav_order: 12.5
 ---
 
 # Systemcore & WPILib 2027

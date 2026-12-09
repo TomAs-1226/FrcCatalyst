@@ -1,6 +1,7 @@
 ---
 title: Numbers desktop simulation validation
 parent: Advanced
+nav_exclude: true
 ---
 
 # Numbers desktop simulation validation

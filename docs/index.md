@@ -116,6 +116,7 @@ and a Phoenix alpha, so expect to re-check a pin when any of them moves.
 
 Horizon is the 2.x line carried on, not a fork: it only adds, and no existing class, method or
 telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
+[What's new in Horizon]({% link horizon.md %}) walks through all of it on one page.
 
 | | |
 |---|---|

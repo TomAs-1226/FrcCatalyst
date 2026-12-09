@@ -2,7 +2,7 @@
 layout: default
 title: Live Tuning
 parent: Advanced
-nav_order: 5
+nav_order: 5.4
 ---
 
 # Live Tuning

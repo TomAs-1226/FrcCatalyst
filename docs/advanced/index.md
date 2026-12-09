@@ -50,6 +50,7 @@ in **[Robot Identity](robot-identity.html)**.
 These pages describe Catalyst Horizon, the 2.5.0 line, which is not released. The published vendordep still
 installs 2.0.1.
 All of it is covered by desktop tests and none of it has run on a robot.
+[What's new in Horizon]({% link horizon.md %}) is the overview.
 
 - **[Pick and Place]({% link advanced/pick-and-place.md %})**: collision-free superstructure motion
   (`ReachPlanner`, and `ReachGroup` inside a `Superstructure`), scoring-target selection with hysteresis,

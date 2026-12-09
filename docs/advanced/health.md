@@ -2,7 +2,7 @@
 layout: default
 title: Health Monitoring
 parent: Advanced
-nav_order: 6
+nav_order: 6.2
 ---
 
 # Health Monitoring

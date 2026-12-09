@@ -6,10 +6,10 @@ Thanks for your interest in contributing! FrcCatalyst is built for the FRC commu
 
 | Line | Branch | Targets |
 |---|---|---|
-| 2.x | `main` | Systemcore, WPILib 2027 alpha-7, Commands v3, Java 25 |
+| 2.x: Horizon (2.5.0, in development) | `main` | Systemcore, WPILib 2027 alpha-7, Commands v3, Java 25 |
 | 1.x | `1.x` | roboRIO, WPILib 2026, Java 17 |
 
-`main` is the 2.x line. Fixes for the roboRIO line go to **`1.x`**, not `main`. The 2.x API is not the
+`main` is the 2.x line, carrying Horizon toward 2.5.0; the released 2.0.1 is the tag `v2.0.1`. Fixes for the roboRIO line go to **`1.x`**, not `main`. The 2.x API is not the
 1.x API: it uses Commands v3 and the `org.wpilib` package root (no `SubsystemBase`, no
 `CommandScheduler.getInstance()`), so check every name against `src/` on the branch you are changing.
 

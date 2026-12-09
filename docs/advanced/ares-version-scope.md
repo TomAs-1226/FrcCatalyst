@@ -1,6 +1,7 @@
 ---
 title: ARES 1.1 and 2.0 scope
 parent: Advanced
+nav_exclude: true
 ---
 
 # ARES 1.1 and 2.0 scope

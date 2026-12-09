@@ -308,6 +308,9 @@ Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aa
 > published vendordep installs 2.0.1, which has none of what follows; 2.0.1's source is the `v2.0.1`
 > tag.
 
+**[What's new in Horizon](https://tomas-1226.github.io/FrcCatalyst/horizon.html)** on the docs site walks through every
+feature below on one page.
+
 Horizon is the 2.x line carried on, not a fork: everything below is additive, and no existing class,
 method or telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
 What it adds:

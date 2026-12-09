@@ -123,7 +123,7 @@ any path you moved.
   that can't install it.
 - **`CHANGELOG.md` follows Keep a Changelog**: `## [x.y.z] — YYYY-MM-DD — title`, then Added /
   Changed / Fixed. Entries explain why, with measured numbers where there are any.
-- **`CONTRIBUTING.md` is out of date.** It still describes the 1.x setup (Java 17, WPILib 2026).
+- **`CONTRIBUTING.md` describes the 2.x setup** (Java 25, WPILib 2027 alpha-7); keep it in step when the stack moves.
 - **Public class names and telemetry keys are API.** Robots depend on them; don't rename them as
   cleanup.
 - **Encoding.** UTF-8 without a BOM, with `—`, `·` and `←` throughout. Use an editor tool; Windows
