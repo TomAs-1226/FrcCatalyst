@@ -193,7 +193,9 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   9010; and every page that describes Horizon work says it is not released. `docs/assets/banner.svg`
   is Horizon's: the word rising over a planet's rim. Its version chip still says 2.0.1, the version the
   vendordep installs, which `versions.test.mjs` checks; the line under it says Horizon 2.5.0 is in
-  development.
+  development. `docs/assets/release-horizon.svg` replaces the 2.0 release card in the README, and the
+  README leads with Horizon; its per-version history (0.3.0-beta to 2.0.0-beta.2) now lives only in
+  this file and on the Releases page, where it already was.
 
 - **What a mechanism holds is published, when asked.** `PossessionCore.publishAs("Intake")` writes
   each decision under `/Catalyst/Possession/Intake/`: `State`, `Holding`, `Confidence`, `Degraded`,

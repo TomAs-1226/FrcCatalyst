@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/TomAs-1226/FrcCatalyst/actions"><img src="https://img.shields.io/github/actions/workflow/status/TomAs-1226/FrcCatalyst/build.yml?style=for-the-badge&logo=github&label=Build" alt="Build status"/></a>
   <a href="https://github.com/TomAs-1226/FrcCatalyst/releases"><img src="https://img.shields.io/github/v/release/TomAs-1226/FrcCatalyst?include_prereleases&style=for-the-badge&logo=semanticrelease&label=Release&color=182034&labelColor=0b0f1a" alt="Latest release"/></a>
-  <a href="https://tomas-1226.github.io/FrcCatalyst/"><img src="https://img.shields.io/badge/Docs-2.0-182034?style=for-the-badge&logo=readthedocs&labelColor=0b0f1a" alt="Documentation"/></a>
+  <a href="https://tomas-1226.github.io/FrcCatalyst/"><img src="https://img.shields.io/badge/Docs-Horizon-182034?style=for-the-badge&logo=readthedocs&labelColor=0b0f1a" alt="Documentation"/></a>
   <a href="https://github.com/TomAs-1226/FrcCatalyst/blob/main/LICENSE"><img src="https://img.shields.io/github/license/TomAs-1226/FrcCatalyst?style=for-the-badge&label=License&color=182034&labelColor=0b0f1a" alt="License"/></a>
 </p>
 
@@ -21,21 +21,61 @@
 entire robot, physics, autonomy and telemetry — configured through builders instead of rewritten
 every season.
 
-Catalyst 2.0 is Rev 2 of that library; 2.0.1 is its current release. The platform
-under it (WPILib 2027 alpha-7, Systemcore OS beta 14, Phoenix alpha) is still prerelease. New computer, new JVM, new command framework underneath —
-and **974 of its 986 public methods kept their name.** Of the twelve that did not, nine were
-Commands v2 lifecycle overrides that no team ever called (`initialize`, `execute`, `end`,
-`isFinished`); the other three are `getServo`, `getModuleStates` and `addPhotonCamera`, all in the
-migration notes. That is what a second generation is supposed to cost you, and it is the number to
-hold this release to.
+**Catalyst Horizon** is the line on `main`, heading for 2.5.0: Catalyst Core reads each motor once a
+loop, code that throws stops only its own command group, every run leaves a report, reflexes answer
+heat, brownout and lost pieces by themselves, and scoring a piece is one command. It only adds: nothing
+2.0.1 has was renamed or removed. **Horizon is not released yet** and has passed desktop tests only;
+what installs today is 2.0.1, on the same platform (WPILib 2027 alpha-7, Systemcore OS beta 14, Phoenix
+alpha, all still prerelease):
 
 ```gradle
 implementation 'com.github.TomAs-1226:FrcCatalyst:v2.0.1'
 ```
 
 <p align="center">
-  <img src="docs/assets/release-2.0.svg" alt="FrcCatalyst 2.0 — what moved underneath, and the five command decorators you have to rename" width="100%"/>
+  <img src="docs/assets/release-horizon.svg" alt="FrcCatalyst Horizon, 2.5.0 in development: Catalyst Core, fault isolation and run reports, Catalyst React, pick and place, and scoring as one command. Not released; 2.0.1 is what installs." width="100%"/>
 </p>
+
+## In development: Catalyst Horizon (2.5.0)
+
+> **Catalyst Horizon (2.5.0) is not released.** It is on `main` and builds only from source. The
+> published vendordep installs 2.0.1, which has none of what follows; 2.0.1's source is the `v2.0.1`
+> tag.
+
+**[What's new in Horizon](https://tomas-1226.github.io/FrcCatalyst/horizon.html)** on the docs site walks through every
+feature below on one page.
+
+Horizon is the 2.x line carried on, not a fork: everything below is additive, and no existing class,
+method or telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
+What it adds:
+
+- **Catalyst Core**, a loop kernel (`core.CatalystCore`): it knows which robot loop is running, so a
+  device, and `SwerveSubsystem`'s drivetrain state, is read once per loop. `CatalystOpMode` ticks it;
+  a program with its own loop calls `CatalystCore.beginLoop()`.
+  [Catalyst Core](docs/advanced/catalyst-core.md)
+- **Fault isolation** (`core.CatalystFaults`): one part of the program throwing does not stop the
+  rest; the failure is counted and reported.
+  [Fault isolation](docs/advanced/fault-isolation.md)
+- **Run reports** (`core.CatalystRunReport`): one JSON file per run, read by
+  `tools/catalyst-run-report.py`. [Run reports](docs/advanced/run-reports.md)
+- **Pick and place**: `placement.reach` (collision-free superstructure motion, `ReachCommands.moveTo`),
+  `placement.target` (`ScoringMap`, `TargetOccupancy`, `TargetSelector`, `PlacementGate`, and
+  `Scorer` with `PlacementCommands.score` to score as one command) and `placement.possession`
+  (`PossessionCore`, `HandoffCore`, `PieceInventory`). `statemachine.mech.ReachGroup` puts the reach
+  planner inside `Superstructure`. [Pick and place](docs/advanced/pick-and-place.md)
+- **Catalyst React** (`react.Reflexes`): reflexes. When a condition has held long enough, take a
+  bounded, undoable action, one per group by priority, with every engagement in telemetry and the run
+  report. [Catalyst React](docs/advanced/react.md)
+- **catalyst-agent 2.1.0**: the Systemcore agent serves match logs and run reports
+  (`/api/logs`, `/api/runs`). The released 2.0.1 line ships agent 2.0.3.
+  [Systemcore](docs/advanced/systemcore.md)
+- **The Catalyst Linux handheld contract**: the NetworkTables names the handheld reads, checked in
+  CI by `tools/check-handheld-contract.py`. [Catalyst Linux handheld](docs/advanced/catalyst-linux.md)
+- **The robot bundle** (`gradle/catalyst-bundle.gradle`): build and publish a robot program anywhere
+  Gradle runs. [Robot bundle](#robot-bundle)
+
+What it still needs on a robot before 2.5.0 is released: [Qualifying Horizon (2.5.0) on a
+robot](docs/testing/qualifying-2-5.md).
 
 ## Versions and compatibility
 
@@ -101,12 +141,12 @@ unticked box was not.
 |:--|:--|:--|
 | **&#9745;** | **2.0.0 source validation** | The tagged release passed the full library/example CI; see the release for exact evidence and known limitations |
 | **&#9744;** | **On-robot qualification of 2.0.0 / 2.0.1** | Desktop tests are not on-robot qualification; the changes new since RC1 need their own robot validation |
-| **&#9744;** | **Catalyst Horizon (2.5.0)** | Not released. Desktop tests only; what it needs on a robot is listed in [Qualifying 2.5.0](docs/testing/qualifying-2-5.md) |
+| **&#9744;** | **Catalyst Horizon (2.5.0)** | Not released. Its 1,519 desktop tests pass in CI on Linux and on a self-hosted Mac; what it needs on a robot is listed in [Qualifying 2.5.0](docs/testing/qualifying-2-5.md) |
 | **&#9632;** | **Historical competition use** | The maintainer reports Catalyst was competition-tested at SoCal Showdown and performed well |
 
 2.0.0 includes the regression fixes from the October 15 current-library audit, and what proved
 itself on team 5805's robot through CAMIS 2026 (see the changelog). Desktop tests do not establish
-robot qualification; historical release notes below describe their named builds.
+robot qualification.
 
 The library is released at 2.0.1; the platform under it is still prerelease. It is pinned to WPILib `2027.0.0-alpha-7`, which has
 already changed `Mechanism` from an interface to a class and back across three builds, and it
@@ -302,46 +342,6 @@ The limits, plainly:
 Measured in `example/`: the bundle is about 29 MB, with 10 native zips and 16 aarch64 libraries, and
 `robot.jar` had the same SHA-256 across a clean rebuild.
 
-## In development: Catalyst Horizon (2.5.0)
-
-> **Catalyst Horizon (2.5.0) is not released.** It is on `main` and builds only from source. The
-> published vendordep installs 2.0.1, which has none of what follows; 2.0.1's source is the `v2.0.1`
-> tag.
-
-**[What's new in Horizon](https://tomas-1226.github.io/FrcCatalyst/horizon.html)** on the docs site walks through every
-feature below on one page.
-
-Horizon is the 2.x line carried on, not a fork: everything below is additive, and no existing class,
-method or telemetry key changes. It is covered by desktop tests only; none of it has run on a robot.
-What it adds:
-
-- **Catalyst Core**, a loop kernel (`core.CatalystCore`): it knows which robot loop is running, so a
-  device, and `SwerveSubsystem`'s drivetrain state, is read once per loop. `CatalystOpMode` ticks it;
-  a program with its own loop calls `CatalystCore.beginLoop()`.
-  [Catalyst Core](docs/advanced/catalyst-core.md)
-- **Fault isolation** (`core.CatalystFaults`): one part of the program throwing does not stop the
-  rest; the failure is counted and reported.
-  [Fault isolation](docs/advanced/fault-isolation.md)
-- **Run reports** (`core.CatalystRunReport`): one JSON file per run, read by
-  `tools/catalyst-run-report.py`. [Run reports](docs/advanced/run-reports.md)
-- **Pick and place**: `placement.reach` (collision-free superstructure motion, `ReachCommands.moveTo`),
-  `placement.target` (`ScoringMap`, `TargetOccupancy`, `TargetSelector`, `PlacementGate`, and
-  `Scorer` with `PlacementCommands.score` to score as one command) and `placement.possession`
-  (`PossessionCore`, `HandoffCore`, `PieceInventory`). `statemachine.mech.ReachGroup` puts the reach
-  planner inside `Superstructure`. [Pick and place](docs/advanced/pick-and-place.md)
-- **Catalyst React** (`react.Reflexes`): reflexes. When a condition has held long enough, take a
-  bounded, undoable action, one per group by priority, with every engagement in telemetry and the run
-  report. [Catalyst React](docs/advanced/react.md)
-- **catalyst-agent 2.1.0**: the Systemcore agent serves match logs and run reports
-  (`/api/logs`, `/api/runs`). The released 2.0.1 line ships agent 2.0.3.
-  [Systemcore](docs/advanced/systemcore.md)
-- **The Catalyst Linux handheld contract**: the NetworkTables names the handheld reads, checked in
-  CI by `tools/check-handheld-contract.py`. [Catalyst Linux handheld](docs/advanced/catalyst-linux.md)
-- **The robot bundle** (`gradle/catalyst-bundle.gradle`, above).
-
-What it still needs on a robot before 2.5.0 is released: [Qualifying Horizon (2.5.0) on a
-robot](docs/testing/qualifying-2-5.md).
-
 ## Getting help
 
 - **A bug**: open a [GitHub Issue](https://github.com/TomAs-1226/FrcCatalyst/issues) and fill in the
@@ -354,549 +354,12 @@ Say which versions you are on: **Catalyst, WPILib, Phoenix 6 and the Systemcore 
 
 ---
 
-## v2.0.0-beta.2: WPILib 2027 and Limelight Systemcore
-
-The 2027 port. Commands v3, Java 25, five CAN buses, and a control system that reports on itself.
-
-**Required:** two JVM flags (see above), Java 25, Gradle 9.4.1+, and Systemcore OS beta 14. CTRE
-devices also need a Phoenix 6 release for alpha-7, which did not exist yet when beta.2 was released
-(Phoenix 26.70.0-alpha-2 has existed since 2026-09-18).
-
-New because the platform is new:
-
-- **Five CAN buses.** `CatalystCANBus` and a planner that knows `can_s0`+`can_s1` share an SPI
-  controller and `can_s3`+`can_s4` share another — so a "split" across a pair buys far less than it
-  looks, which is invisible from robot code.
-- **A machine that reports on itself.** Processor, temperature, memory, storage, eMMC wear, per-bus
-  CAN, fault counters, the 3.3 V rail, and the brownout thresholds the device holds rather than the
-  roboRIO's 6.8 V. A roboRIO reported almost none of this, which is why a robot that browned out
-  because logs filled the disk used to fail pointing at nothing.
-- **Catalyst Agent**, an optional package running on the Systemcore that answers what NetworkTables
-  cannot: which core is pinned and by what, what filled the disk, how many times the robot program
-  restarted and what it printed on the way down.
-- **OpModes.** Autos as annotated classes the Driver Station lists and selects natively.
-- **DriverBoard.** Status on the Driver Station itself — the one screen a driver is certainly
-  looking at.
-- **Dual IMU.** The Pigeon and Systemcore's onboard IMU read as one, measuring angular acceleration
-  from two accelerometers instead of differentiating a gyro.
-- Onboard IMU, typed SmartIO pins, I²C with the SCL/SDA swap handled, Hailo game-piece detection,
-  and a Systemcore simulator that makes a full disk or a pinned core reachable in a test.
-
-What changed for you — five decorators, because Commands v3 took the names and gave them
-incompatible return types:
-
-| was | now |
-|---|---|
-| `until` | `untilTrue` |
-| `andThen` | `then` |
-| `alongWith` | `together` |
-| `raceWith` | `racing` |
-| `withTimeout` | `timeoutAfter` |
-
-`AutoSelector.getChooser()` returns `Selectable<String>` — alpha-7 deleted `SendableChooser`,
-`SmartDashboard` and `Sendable` outright, so there is no type left to return. Two methods on it
-rename with it: `setDefaultOption` → `addDefault`, `addOption` → `add`. The widget also moves from
-`/SmartDashboard/<key>` to `/<key>`, so a hardcoded dashboard layout needs repointing.
-`ServoMechanism.getServo()` is `getPwm()`, and servos cannot be driven from Systemcore at all — it
-is 3.3 V and nowhere near the current. Everything else kept its name. PhotonVision and ChoreoLib
-have no 2027 build.
-
-At the time of this historical beta.2 entry, 867 tests passed on Windows and Linux; the documentation
-carries a list of the facts that could not be verified rather than guessing at them.
-
----
-
-Everything below is the 1.x line: WPILib 2026 on a roboRIO, current release `v1.12.0`. It is the
-branch to use on a robot you are competing with, and none of it describes 2.x.
-
-## v1.12.0: the devices, not the count
-
-The spec sheet has always known every CAN device the robot is driving. It was publishing the tally —
-`Hardware/CanDevices: 15`, `Hardware/Inventory: ["CANcoder|4", "Pigeon2|1", "TalonFX|10"]` — and
-throwing away the part a pit crew needs. The map now goes out whole as well:
-
-```text
-Hardware/Devices  ["canivore|1|TalonFX", "canivore|2|TalonFX", "canivore|3|CANcoder", ...,
-                   "rio|0|Pigeon2", "rio|20|TalonFX", "rio|21|TalonFX"]
-```
-
-`bus|id|type`, sorted by bus and then numerically by id, so the list reads down a bus the way a
-wiring loom does. The type is each device's own class name rather than a guess, so a module built on
-a TalonFXS reports a TalonFXS. At two in the morning in a pit the question is which id is on which
-wire, and whether the device that stopped answering is on the rio bus or the CANivore — a tally
-cannot say. `CanDevices` and `Inventory` are unchanged and still published: a count is the right
-shape for a glance, and this is the right shape for a diagnosis.
-
-Key list in [docs/advanced/robot-identity.md](docs/advanced/robot-identity.md).
-
----
-
-## v1.11.0: what the robot is made to do
-
-The spec sheet says what the robot is made of. This says what it is made to do, under
-`/Catalyst/Robot/Catalyst/`:
-
-```text
-Catalyst/InUse                  ["Autopilot", "Goal Director", "Physics Core", "Sequence", "Strategist"]
-Catalyst/Autopilot/Names        ["Cycle"]
-Catalyst/GoalDirector/Names     ["STOW"]
-Catalyst/PhysicsCore/Names      ["BALANCED"]
-Catalyst/Sequence/Names         ["ThreePiece", "LeaveAndShoot"]
-Catalyst/Strategist/Names       ["CoPilot"]
-```
-
-Nothing is declared, and there is no builder call to add. Autopilot, Strategist, Sequence, Goal
-Director and Physics Core each record themselves as they are built, with the name they were built
-under — `Autopilot.build()` records an autopilot because an autopilot was just built. A feature list
-a team maintains by hand is a list of what they meant to use; this one is a list of what came up, and
-when the two differ the second is the one worth seeing on a driver station. A robot that runs none of
-them publishes no `Catalyst` group at all rather than five false flags.
-
-Registration normally lands *after* `declare(...)`, since teams declare at the top of
-`RobotContainer` and build their behaviours further down, so each record refreshes the sheet — and
-NT4's retained values mean a dashboard connecting mid-match still receives the finished list.
-
-Key list in [docs/advanced/robot-identity.md](docs/advanced/robot-identity.md).
-
----
-
-## v1.10.0: the robot says who it is
-
-One line in `RobotContainer` and the robot publishes a spec sheet under `/Catalyst/Robot/`:
-
-```java
-RobotIdentity.declare("Ratchet");
-```
-
-Team number, season, which roboRIO this is and its serial and image, the Catalyst and WPILib versions,
-the brownout threshold, the CAN inventory — and, as soon as a `SwerveSubsystem` exists, the drivetrain
-type, module count and positions, track width, wheelbase, odometry rate and top speed. None of it is
-passed in, because anything passed in can drift: a team that regears the drive and forgets to edit an
-identity block would publish last month's robot with this month's confidence.
-
-`RobotIdentity.named(...)` takes the handful of facts nothing can measure — frame perimeter, bumpers,
-height, your own code version, what the power distribution channels are wired to, and the Tuner X
-module constants (the only route to the gear ratios, since Phoenix does not hand them back).
-
-**A fact Catalyst does not know is absent from the wire.** Not zero, not `-1`, not an empty string. A
-robot with no swerve publishes no drivetrain group at all; a project with no PathPlanner settings
-publishes no mass. A dashboard can tell an absent key from a published one; it cannot tell a
-placeholder from a measurement, because a zero on the wire looks exactly like a zero that was
-measured. Catalyst Console leaves an unpublished fact off the sheet rather than dashing it, since a
-dash beside "Gyro" reads as a robot that has no gyro when the truth is that it never mentioned one.
-
-Publishing happens once at boot and that is enough. NT4 servers keep the last value of every topic and
-send it to each subscriber on subscribe, so a dashboard that connects mid-match, or reconnects after
-the radio drops, gets the sheet without the robot repeating itself. Nothing is marked persistent —
-a persistent topic would be saved to the rio and republished by the *next* boot, so a build that
-crashed before declaring itself would serve last week's numbers with a fresh timestamp.
-
-Catalyst also names its own build now. `CatalystVersion.describe()` returns `1.10.0 (6e02513, dirty)`
-— the version and git stamp are compiled in by the build, so they survive being shaded into a robot's
-fat jar, which is where `Package.getImplementationVersion()` used to come back null.
-
-Full key list in [docs/advanced/robot-identity.md](docs/advanced/robot-identity.md). 867 tests.
-
----
-
-## v1.8.0: Contact physics, and a driver station console
-
-### Catalyst Console
-
-[**Catalyst Console**](https://github.com/TomAs-1226/CatalystConsole) is a driver station dashboard for
-teams running Catalyst. Live telemetry, alerts straight from `AlertManager`, live tuning of whatever
-the robot declares tunable, Physics Core state, the REBUILT field in 3D with your robot on it, and
-Driver Station logs laid out so they can actually be read.
-
-It ships inside the Catalyst desktop app — install that and there is a **Driver Console** entry that
-launches it — and is available on its own as well.
-
-It never controls the robot: FRC requires the official NI Driver Station and only one DS may hold that
-connection, so there is no code path here that opens it. Nothing it does may impede driving, and it
-never invents a number — an unpublished topic shows a dash. Most of what it displays, Catalyst already
-publishes, so for most teams there is nothing to wire up.
-
-### Contact physics
-
-
-Simulated robots used to drive through walls, and game pieces did not exist. Both are now solid, and
-what happens when they meet depends on what they are made of — a foam ball dies on carpet and comes
-back off the polycarbonate, because `ContactMaterial` carries that difference rather than a single
-global bounciness.
-
-`CollisionField` holds the solid parts of the field and treats the robot as an oriented box, since a
-robot at 45 degrees needs noticeably more room than one square to the wall. `SimulatedRobot` takes an
-opt-in collision field, and an impact leaves the wheel velocity alone on purpose: a swerve wheel
-measures rolling along its own axis, so a robot stopped dead by a wall has encoders still claiming
-forward motion. That gap is exactly what `DisturbanceEstimator` decomposes, and it only exists if the
-simulation reproduces it.
-
-44 new tests, including a test autonomous routine checked against ground truth. 369 in total.
-
-## v1.7.0: Physics Core validated in simulation
-
-Physics Core shipped feature-complete in 1.6.0 and had never been run against a known truth. `SimulatedRobot`
-provides one, and `PhysicsValidator` marks Physics Core against the RFC's acceptance criteria:
-
-```text
-Physics Core simulation validation: 9/9 passed
-  PASS  Fused velocity beats encoders during slip - 48% less velocity error than the wheels alone
-  PASS  Impacts are reported once, promptly - one event, 40 ms after impact
-  PASS  Confidence falls without vision and recovers with it - 0.97 -> 0.59 -> 0.99
-  PASS  Release-state prediction beats aiming from the present - 1 cm vs 36 cm (96% better)
-  ...
-```
-
-**Building it found three real defects that 300 unit tests had missed.** Fusion was silently disabled
-for anyone calling `update(PhysicsSample)` directly; the collision detector fired every time the robot
-launched off the line; and the wheel-trust floor was high enough that the filter re-joined the wheels
-part way through a slip. The headline number went from **0.08% to 48%** once they were fixed.
-
-The simulator deliberately does things Physics Core does not model — wheel radius error, accelerometer
-bias, encoder noise, wheels that skid through a sideways hit — because a simulator built from the
-estimator's own assumptions proves nothing.
-
-Also new: **[Measuring Your Robot](docs/advanced/physics-measurement.md)**, covering how to measure
-each input with pit tools and, more usefully, which ones matter. **Mass does not affect the traction
-limit at all** — a heavier robot needs more force and gets proportionally more grip, and the two cancel
-exactly. `ModelUncertainty` will tell you which measurement is actually limiting you.
-
-## v1.6.0: Physics Core, completed
-
-Everything the [Physics Core RFC](https://github.com/TomAs-1226/FrcCatalyst/issues/33) asked for. On
-top of v1.5.0's shadow mode:
-
-- **A live centre of mass.** Describe your elevator and arm once and the tipping margin tracks them —
-  raise a 10 kg carriage 1.2 m on a 60 kg robot and the CoM moves 20 cm, which a static constant
-  cannot see. Also gives you the field-relative end-effector pose for free.
-- **Closed-form ballistics**, so a shot gate has a real time of flight instead of a magic constant.
-- **Online identification** of `kS`/`kV`/`kA` and battery internal resistance from normal driving —
-  **reported, never applied.** There is no method that writes a gain.
-- **Fault isolation** that names a cause: which residuals move *together* separates wheel slip from a
-  wheel-radius calibration error.
-- **Capability evaluation** — "feasible? 1.42 s, 9.4 V minimum, 4.2 cm error, 7.1 cm tip margin, low
-  risk" — before the action is scheduled.
-- **Counterfactual replay** over recorded samples, and a disturbance injector so detectors can be
-  tested without a field.
-
-```java
-if (evaluator.evaluateDriveTo(physics.state(), scoringSpot, 55).isReliable()) { score(); }
-
-drive.setSpeedMultiplier(limits.speedScale());   // opt-in: it computes, you apply
-```
-
-**Still not intrusive.** The one piece that could change how the robot drives has no installer and no
-periodic hook. 214 HAL-free tests. See the [guide](docs/advanced/physics.md) and
-[roadmap](docs/ROADMAP.md).
-
-## v1.5.0: Physics Core (optional physical-intelligence layer)
-
-Every other part of Catalyst tells the robot what to do. **Physics Core** is the part that notices
-what the robot *did*. It fuses wheel odometry and the IMU into one velocity with an honest confidence
-attached, scores which wheel is lying when a tyre breaks loose, notices when something hit the robot,
-and predicts where the robot will be at the instant a shot actually leaves it.
-
-```java
-LaunchState launch = physics.predictLaunchState();     // 120 ms ahead, at release
-var shot = aimingSolver.calculate(launch.pose(), launch.fieldVelocity());
-
-if (physics.analyze().isSlipping()) { /* your odometry is drifting right now */ }
-if (physics.state().quality().level() == LOST) { /* stop trusting the pose */ }
-```
-
-**Entirely optional and strictly advisory.** It writes no pose, schedules no command, blocks no
-transition, and changes no setpoint — every existing API works identically without it. This release is
-Phase 1 (shadow mode): observation only, 94 HAL-free unit tests, telemetry under `Catalyst/Physics/...`.
-See the [Physics Core guide](docs/advanced/physics.md) and the [roadmap](docs/ROADMAP.md).
-
-## v1.4.0: Catalyst Desktop (optional companion app)
-
-An **optional** desktop app (Windows now, macOS via CI) puts every Catalyst tool in one native window,
-installs the vendordep into your robot project with one click (offline), auto-updates, and carries an
-AI-agent connector — an MCP server exposing the tools and a distilled knowledge graph to agents. **No
-library API changes:** the app is entirely optional and the library works exactly as above without it.
-Grab the installer from the [latest release](https://github.com/TomAs-1226/FrcCatalyst/releases/latest).
-
-## v1.3.3: LoopMonitor
-
-A small measurement tool for the loop-overrun problem team 3211 hit. Drop a `LoopMonitor` in
-`robotPeriodic()` — it tracks your real loop time, publishes it under `Catalyst/Loop/Robot/...`, and
-raises one warning when the rolling average sits over the 20 ms budget (so a single startup spike
-does not cry wolf). Pairs with the [loop-cost guide](docs/advanced/logging.md): measure first, then
-reach for the levers. Additive, and the stats are unit-tested with no HAL. See the [CHANGELOG](CHANGELOG.md).
-
-## v1.3.2: field-centric red flip & loop-cost guidance
-
-Two fixes from team 3211's competition report. Field-centric drive now sets the operator perspective
-explicitly on the request, so the red-alliance forward flip is guaranteed rather than relying on the
-CTRE default (`SwerveSubsystem.periodic()` already publishes the perspective from the alliance each
-loop). A new [loop-cost section](docs/advanced/logging.md) lays out how to keep the loop under 20 ms —
-disable tunables at competition, profile vision, halve telemetry, prefer a CANivore. See the
-[CHANGELOG](CHANGELOG.md).
-
-## v1.3.1: audit fixes
-
-A full adversarial audit of the library. Nine verified issues fixed — including two that could crash
-the robot loop (a throwing `zeroed()` escaping a rejected request; `Action.run(Command)` on reuse) —
-plus a state machine that now resumes a transition interrupted by a disable, and a `spinUpAndWait`
-that no longer stops the wheel just before a shot. One subtle swerve skew-sign discrepancy is
-reported for simulation review rather than flipped blind. See the [CHANGELOG](CHANGELOG.md).
-
-## What's New in v1.3.0: an understandable state machine, servos, live debugging
-
-Built around making the state machine easy to read and debug ([#29](https://github.com/TomAs-1226/FrcCatalyst/issues/29)),
-plus a couple of lean components. All additive.
-
-- **`explain()`** — `superstructure.explain()` prints a plain-language dump of what you built and why
-  it's stuck. The one-call "just tell me what's going on" button.
-- **State Machine Internals page** — a "how it works under the hood" guide with a symptom → log-key
-  debug map. See [docs/advanced/statemachine-internals.md](docs/advanced/statemachine-internals.md).
-- **Browser state-graph tool** — paste your machine's graph from the log and *see* it: states, edges,
-  guards, and flagged dead-ends/unreachable states.
-- **`ServoMechanism`** — a lean PWM-servo mechanism (hoods, ratchets, funnel flappers), a first-class
-  state-machine member too.
-- **`SimDashboard.statusPanel(...)`** — a live text card in the sim cockpit; the example wires a servo
-  to a tiny state machine and shows its `explain()` output live.
-
-Full notes: [CHANGELOG.md](CHANGELOG.md).
-
-## What's New in v1.2.1: shooter, sim, and logging plumbing
-
-A maintenance release that clears the issue backlog and the ready PRs. All additive.
-
-- **Torque-current FOC velocity control** for shooters ([#20](https://github.com/TomAs-1226/FrcCatalyst/pull/20)) —
-  `FlywheelMechanism` torque-current mode with a per-loop amps-feedforward `track(...)`, closing the
-  last [#17](https://github.com/TomAs-1226/FrcCatalyst/issues/17) gap.
-- **Swerve sim opt-out** ([#19](https://github.com/TomAs-1226/FrcCatalyst/pull/19)) — the internal
-  sim thread stands down when maple-sim takes over, plus `getModuleTargets()` as the clean
-  mechanism-level bridge seam.
-- **`AimingSolverVector`** ([#27](https://github.com/TomAs-1226/FrcCatalyst/pull/27)) — a second,
-  vector-adding shoot-on-the-fly solver alongside the time-of-flight `AimingSolver`.
-- **All telemetry routes through `CatalystLog`** ([#24](https://github.com/TomAs-1226/FrcCatalyst/issues/24)) —
-  swap the sink once and every stream follows; existing NT keys unchanged.
-
-Full notes: [CHANGELOG.md](CHANGELOG.md).
-
-## What's New in v1.2.0: a real state machine for the whole robot
-
-Resolves [#22](https://github.com/TomAs-1226/FrcCatalyst/issues/22). The new
-`frc.lib.catalyst.statemachine` package replaces `SuperstructureCoordinator`, which only ever
-understood `LinearMechanism` and `RotationalMechanism` positions and so could not describe a whole
-robot. Backward compatible — the coordinator is deprecated but frozen, not removed, and existing
-robot code keeps working unchanged.
-
-- **Every mechanism type, plus yours.** All nine Catalyst mechanisms (elevator, arm, differential
-  wrist, turret, flywheel, roller, claw, winch, pneumatic) have a typed binding. Any `SubsystemBase`
-  you wrote yourself reaches the same fidelity through four escape-hatch tiers in `Mechanisms`:
-  `instant` (fire and forget), `custom` (a method call plus a real arrival test), `commands` (you
-  already expose `Command` factories), and `build` (units, tolerance, ranges, notes, re-assertion).
-  The engine knows nothing about the typed bindings — it knows only `Actuator` — so a team's own
-  swerve or climber is not second-class.
-- **A transition graph, not a preset applier.** You declare which state changes are legal; an edge
-  you did not declare is a request the robot refuses, with a reason, in the log. On top of that:
-  guards and entry guards, global interlocks, per-edge staged actuation (raise the elevator *then*
-  swing the arm), optional multi-hop routing, per-state and per-edge deadlines, and fault policies.
-- **Arrival is proven, never assumed.** `current()` is only ever a state whose every gating
-  mechanism was *measured* to be at its goal. This is the bug that made the old coordinator
-  dangerous: it set the current state to the target even when a transition was interrupted or timed
-  out, so the next transition planned its route from a state the robot was not in. Now a timeout
-  leaves the machine where it actually is.
-- **Logging you do not have to build.** A structured schema under `/Catalyst/<prefix>/` covering the
-  graph, the live phase, progress and deadlines; a `Blocker` string that names *which* mechanism is
-  holding things up; a 50-entry transition history with outcomes and per-mechanism arrival times;
-  and one-shot Driver Station warnings, so you can diagnose a stuck superstructure with no dashboard
-  at all.
-
-Full guide: [docs/advanced/statemachine.md](docs/advanced/statemachine.md).
-
-## What's New in v1.1.0: audit fixes from a full robot port
-
-Resolves the 15-finding v1.0.0 audit ([#17](https://github.com/TomAs-1226/FrcCatalyst/issues/17)) from porting Team 5805's clone of team581's 2026 comp-bot onto Catalyst. Backward compatible.
-
-- **Swerve simulates now.** `SwerveSubsystem` starts a 200 Hz sim thread, so the drivetrain actually moves in the simulator instead of freezing.
-- **`CatalystGyro` stopped wiping the Pigeon 2 mount pose** (the default config apply is gone; opt in with the new config-taking constructor).
-- **Correctness fixes**: `LinearMechanism.zero()` sets `hasBeenZeroed`; `pathfindToPose()` is lazy; `xBrake()`/`idle()` hold their requirement; PathPlanner path following is closed-loop and keeps its feedforwards; `configurePathPlanner()` fails loudly.
-- **New API**: runtime current limits (`CatalystMotor.setSupplyCurrentLimit(...)`), current-spike homing (`mechanism.homeOnCurrent(...)`), `RotationalMechanism.hasBeenZeroed()`, `SwerveSubsystem.setMaxAngularRate(...)`.
-- **Packaging**: the vendordep now lists the PhotonVision, PathPlanner, and Phoenix repos so transitives resolve; corrected the install coordinate and test-coverage wording.
-
-## 🎉 v1.0.0 is here: out of beta
-
-**FrcCatalyst is 1.0.0.** After a long beta run (v0.3 through v0.10) and four
-release candidates, the library is stable, documented, and ready for the 2026
-season. Every mechanism, the swerve stack, Shoot-On-The-Fly aiming, the behavior
-framework, logging, and the generic `SimDashboard` are covered by a real unit
-test suite and proven in the simulator and on a real robot.
-
-Thank you to everyone who filed issues and PRs through the beta, especially
-**@avrahamavraham** and the teams following along on Chief Delphi. This is your
-release too.
-
-1.0.0 is the same code as rc4, promoted after the release-candidate series held
-up. Semantic versioning starts here: the public API is stable, and breaking
-changes wait for 2.0.0. Go build something awesome. 🚀
-
-## What's New in v1.0.0-rc4: community PRs, telemetry, swerve, sim, vision
-
-- **Merged 7 community PRs** (thanks @avrahamavraham): red-alliance field-centric fix, wheel-radius-based max angular rate, an `idle()` command + ChassisSpeeds publisher, struct logging, a logging enable/disable toggle, and custom `WpilogSink` destinations.
-- **Struct + struct-array logging** end to end: `CatalystLog.log(key, struct, value)` and `(key, struct, array)` publish any WPILib struct type (poses, module states) as real objects in AdvantageScope, through both the NetworkTables and WPILOG sinks.
-- **Swerve module telemetry**: measured and target `SwerveModuleState[]` publish to `/Catalyst/Swerve/ModuleStates` and `/ModuleTargets` for the AdvantageScope swerve view.
-- **SimDashboard v2**: per-mechanism sparkline history, a pause/resume toggle, and CSV export of the live snapshot.
-- **`SimCameraSource`**: a vision source that emits noisy, latency-delayed pose estimates from a simulated pose, so the multi-camera fusion pipeline runs in the simulator with no hardware.
-- **WPILib 2027**: done, and it is this branch. See v2.0.0-beta.2 above.
-
-## What's New in v1.0.0-rc3: Configurable simulation
-
-- **`SimDashboard`** (`frc.lib.catalyst.sim.SimDashboard`): a generic, dependency-free simulation cockpit. Register any mechanism with `dash.add(...)` and it renders a fitting live widget from that mechanism's `describe()`, plus opt-in `.button()` / `.command()` / `.slider()` / `.toggle()` controls. Browser input is queued and run on the main thread, and `start()` / `update()` no-op off simulation, so the same calls are safe to leave in real robot code. Default port 5805.
-- **Self-describing mechanisms**: every mechanism now implements `describe()`, returning a uniform `MechanismView` snapshot, so the dashboard (or your own tooling) can read its state without knowing its concrete type.
-- **Real sim for four more mechanisms**: Roller, Claw, Winch and Differential Wrist now run physics in simulation (`FlywheelSim` / `DCMotorSim` / `ElevatorSim`), joining the rest. New sim-only helpers: `setSimHasPiece(boolean)` on Roller and Claw, and the `loadMass` / `momentOfInertia` builder fields.
-- **`MechanismShowcase` example**: drives one of every mechanism kind through a `SimDashboard` on port 5806, side by side with the game cockpit on 5805.
-
-## What's New in v1.0.0-rc2
-
-- **`AllianceFlipUtil`** — write your field coordinates once in blue-origin, call `AllianceFlipUtil.apply(...)` for the current alliance. Configurable field size + symmetry (rotational / mirrored), unit-tested.
-- **[Shoot-On-The-Fly Visualizer](https://tomas-1226.github.io/FrcCatalyst/tools/aiming/)** — a new browser tool: drag the robot, set a velocity, see the virtual goal / lead / turret bearing / feedforward rate update live, running the exact `AimingSolver` math. Copies the `track(...)` wiring.
-
-## What's New in v1.0.0-rc1 — Preseason Release Candidate 1
-
-The Shoot-On-The-Fly stack, hardened and proven. Backward compatible.
-
-- **Fixed a real SOTF bug:** the aiming solver's virtual-goal iteration was off-by-one, so even a *perfect* shot landed slightly off when moving — an error that scaled with speed and could never reach zero. The solve now converges to a true fixed point; a closed-loop unit test over **4,459** pose/velocity cases confirms the ideal shot lands within **1.3 × 10⁻¹⁴ m** of the target.
-- **`flywheel.track(...)` and `hood.track(...)`** — continuous setpoint tracking so RPM and hood follow the live distance during SOTF (closes the radial-motion gap; the turret already had `track`).
-- **`turret.track(solution, heading, yawRate)`** — exact analytic-rate velocity feedforward, so the turret leads a moving goal even while the chassis spins. Plus `turret.aimErrorDeg(...)` / `isOnTarget(...)` for "ready to shoot" gating.
-- **TurretMechanism now self-simulates** (`DCMotorSim`) — turret/SOTF code moves in the WPILib simulator with no hardware.
-- **First JUnit test suite ships with the library** (`./gradlew test`): SOTF proof, solver self-consistency, lead geometry, NaN/edge cases, and turret continuous-wrap.
-- Velocity-aware **NaN guard** in the solver so a pose glitch can't poison the aim.
-
-## What's New in v0.10.1-beta
-
-- **Fixed: `slowModeWhileHeld` (and the reset commands) no longer require the drivetrain**, so holding slow mode keeps you driving instead of interrupting the default command. No more `.proxy()` workaround, and it behaves in sim. Thanks to tcrvo (3211) for the report.
-
-## What's New in v0.10.0-beta
-
-- **Reactive autonomous architecture** — blend a planned PathPlanner route with reactive behavior (chasing pieces, auto-aligning) the way it's actually done in 2026:
-  - **`PathCorrection`** — bend a path toward a live target *without leaving it* via PathPlanner's feedback-override (face a goal while following the path; shoot-on-the-move). Overrides are always cleared on command end — no leaks.
-  - **`SwerveSubsystem.pathfindThenFollowPath(name)`** — rejoin the plan from wherever a deviation left you (the primitive most teams miss), plus `followPath(name)` for exact segments.
-  - **Auto Builder** command templates map onto these; full [Autonomous Architecture](https://tomas-1226.github.io/FrcCatalyst/advanced/autonomous.html) guide explains plan-as-feedforward vs reaction-as-feedback.
-
-## What's New in v0.9.0-beta
-
-- **Auto Builder tool** — generate a behavior-framework auto (resilient `BehaviorEngine` sequence or utility `Strategist`) in the browser. Path-following stays with PathPlanner / Choreo; the tool builds the reactive strategy layer. [Open it](https://tomas-1226.github.io/FrcCatalyst/tools/auto/).
-- **`BrownoutMonitor` is now passive by default** — no output throttling or tripping unless you explicitly `.enableThrottling()` / `.tripsRobotSafety(true)`, with warnings that those behaviours are aggressive.
-- **maple-sim support** — `SimGamePieces` (game-piece viz) + `SwerveSubsystem.setSimPose(...)` seam + a [wiring guide](https://tomas-1226.github.io/FrcCatalyst/advanced/simulation.html). Dependency-free — you add maple-sim to your own project; Catalyst provides the integration.
-
-## What's New in v0.8.0-beta
-
-- **Choreo paths** — `swerve.followChoreoPath(name)` (via PathPlanner, no extra dep).
-- **`driveToPiece`** — vision-pursuit primitive for the Autopilot acquire step.
-- **`WheelRadiusCalibration`** — spin the robot, get the corrected wheel radius (fixes CAD-vs-real odometry drift).
-- **`BrownoutMonitor`** — predict sag voltage, ease off output, preemptively trip `RobotSafety` before a brownout.
-- **`CatalystMotor.optimizeCanBus()`** — cut CAN-bus load on high-device-count robots (opt-in).
-- **`WpilogSink`** — record everything to a standard `.wpilog` that opens in AdvantageScope (no extra dep).
-- Roadmap updated: Tier 2 complete; QuestNav + maple-sim saved for later with integration notes; Auto Builder / log-scrubber tools declined (PathPlanner + AdvantageScope already do those).
-
-## What's New in v0.7.0-beta
-
-- **`SystemCheck`** — pre-match self-test. Run every subsystem through a verification routine from one button; get a per-test pass/fail board, a `Ready` go/no-go, and a copy-paste report. Catches loose connectors, inverted motors, dead followers, stuck encoders — the failures that actually lose matches. No mainstream FRC library packages this. [Guide](https://tomas-1226.github.io/FrcCatalyst/advanced/system-check.html).
-- **[Roadmap + competitive analysis](https://tomas-1226.github.io/FrcCatalyst/ROADMAP.html)** — where Catalyst stands vs YAGSL / AdvantageKit / maple-sim / QuestNav / Choreo, and what's next (QuestNav pose source, maple-sim physics sim, deterministic replay).
-
-## What's New in v0.6.1-beta
-
-- **Cleanup pass.** Audited every doc example against the source; fixed methods that were documented but never built and two browser tools generating non-compiling code.
-- Added `SwerveSubsystem.getFieldRelativeSpeeds()` (the correct input for SOTF — robot-relative speeds would mis-aim), `getMaxSpeedMPS()`/`getMaxAngularRate()` getters, and `RobotSafety.trip(...)`/`tripCommand(...)`.
-- Confirmed + documented PathPlanner `AutoBuilder` support.
-
-## What's New in v0.6.0-beta
-
-- **Behavior framework** (`frc.lib.catalyst.behavior`) — game-agnostic autonomous + assisted-driving orchestration:
-  - **`BehaviorEngine`** — resilient autos that fall back (or bail to a sure-thing score) when a piece isn't where you expected.
-  - **`Strategist`** — utility selector: "chase scattered pieces until the goal's met or time runs short, then go align and shoot," expressed as crossing score curves. No state machine.
-  - **`Autopilot`** — teleop cycle co-pilot: hold a button, the robot runs acquire → score → repeat, releases to you instantly.
-  - **`Action`** — the atomic building block (command + precondition + success + cost), composed from `pathfindToPose`, `AimingSolver`, mechanisms, vision. Carries forward to future games unchanged. See [the guide](https://tomas-1226.github.io/FrcCatalyst/advanced/behavior.html).
-- **Multi-camera vision hardening** — `VisionSubsystem` now fuses 4+ cameras deterministically (snapshot, NaN-guard, timestamp-ordered adds, quality/index tiebreaks) so vision-driven decisions are reproducible.
-
-## What's New in v0.5.1-beta
-
-- **`ShotCompensation`** — live aim-bias module for when you're defended or the tables drift. Turret/distance/RPM/hood nudges (D-pad-bindable), a SOTF-aggressiveness scale, and a velocity deadband + clamp so a defender's hit can't fling the turret.
-- **`AimingSolver` hardened** — consumes `ShotCompensation`, adds `.maxRange(...)` feasibility, and exposes the analytic field-bearing rate for turret feedforward.
-- **Turret velocity feedforward** — `track(...)` now leads a moving goal via `kV` feedforward instead of lagging a loop behind.
-
-## What's New in v0.5.0-beta
-
-- **`TurretMechanism`** — single-axis turret with the continuous-angle wrap / soft-limit unwrap logic done right (picks the shortest reachable move, only unwraps when blocked). Field-relative aim, vision lock, optional CANcoder homing.
-- **`AimingSolver`** — Shoot-On-The-Fly math (virtual-goal method, iterated). Pure + unit-testable; feed it robot pose + field velocity, get back a field aim bearing, distance, flight time, RPM and hood from your lookup tables. Pairs with `TurretMechanism.track(...)` for shoot-while-moving. Full writeup: [Turret & Shoot-On-The-Fly](https://tomas-1226.github.io/FrcCatalyst/advanced/aiming.html).
-
-## What's New in v0.4.1-beta
-
-- **`GhostReplay`** — record a teleop drive, replay it later as a ghost pose for driver practice. CSV files under the deploy directory, ghost pose published to NT for AdvantageScope field overlay.
-- **Per-mechanism `bindRumble(events, pattern, channel)`** shortcut — picks the mechanism's natural event (Claw/Roller → has-piece, Flywheel → at-speed, DifferentialWrist → at-setpoint). One-liner instead of having to remember which trigger to bind.
-
-## What's New in v0.4.0-beta
-
-- **Driver feel** — `RumbleEvents` (bind any Trigger to controller rumble, five built-in patterns) and `DriverProfile` (deadband, response curve, max-speed cap, slow mode — swap drivers by swapping profiles).
-- **`RobotState`** — one singleton wrapping `DriverStation` and `RobotController`. Cached, has ready-to-bind triggers (`lateMatch(20)`, `lowBattery(11.0)`, `autonomous()`).
-- **SysId on every motor** — `mechanism.sysIdQuasistatic(Direction)` / `.sysIdDynamic(Direction)` work out of the box. Phoenix-6 SignalLogger captures the data; just call `SignalLogger.start()` in `robotInit()`.
-- **`LimelightTriggers`** — `hasTarget()`, `tagInView(int)`, `detectorClass("note")`, `targetWithinArea(2.0)`, etc.
-- **`SwerveSetpointGenerator`** — accel-clamped chassis-aware setpoint wrapper for the common skid case.
-- **Health Dashboard timeline** — recent `HealthHistory` events as severity-colored swim-lanes with hover tooltips.
-
-## What's New in v0.3.6.1-beta
-
-- **Silent follower loss in Linear / Rotational, fixed.** `.follower(canId, oppose)` is now additive on every mechanism (same fix that landed for Claw and Flywheel in v0.3.5). The pre-existing `additionalFollower(...)` workaround is `@Deprecated` and now forwards to `.follower(...)`.
-- **`RollerMechanism` now supports followers** — two-motor intakes with one builder call per follower.
-- **Builder UI generated code that didn't compile** for elevator / arm / roller. The schema was using `gravity()` (no such method, it's `gravityGain()`), `toleranceDegrees()` (it's `tolerance()`), and `intakeVoltage / outtakeVoltage / holdVoltage` on Roller (it's `intakeSpeed / ejectSpeed / stallDetection`). All four fixed. The Intake preset now also wires a mirrored follower so 2-motor intakes work out of the box.
-
-## What's New in v0.3.6-beta
-
-- **`CANRegistry`** — every `CatalystMotor` (and any CANcoder it touches) now auto-claims its `(bus, id)` at construction. Duplicates throw with both sides named. Plan is published to `/Catalyst/CAN/Devices`.
-- **CAN ID Planner ships a "Generate Catalyst Java" button** — emit a `CANIds.java` with `SCREAMING_SNAKE_CASE` constants and a static block that pre-registers every planned device. Call `CANIds.init()` from `Robot.robotInit()` and a missing or mis-named device crashes the program at boot instead of failing silently mid-match.
-
-## What's New in v0.3.5.1-beta
-
-- **Five hosted tools, no install required.** Open [tomas-1226.github.io/FrcCatalyst/tools/](https://tomas-1226.github.io/FrcCatalyst/tools/) and you get [🛠️ Catalyst Builder](https://tomas-1226.github.io/FrcCatalyst/tools/builder/), [🎚 Catalyst Tuner](https://tomas-1226.github.io/FrcCatalyst/tools/tuner/), [🩺 Health Dashboard](https://tomas-1226.github.io/FrcCatalyst/tools/health/), [📈 Motion Profile Visualizer](https://tomas-1226.github.io/FrcCatalyst/tools/motion/), and [⚡ MotorType Browser](https://tomas-1226.github.io/FrcCatalyst/tools/motors/) — all in one click.
-- **Builder upgrades**: localStorage persistence, **download as `.java`**, **full subsystem class** mode (wraps the config in a `SubsystemBase` skeleton), and **import** to populate the form from an existing `Foo.Config.builder()...build()` snippet.
-- **Tuner**: **Download gains JSON** — archive a working tune between events with one click.
-- **Health Dashboard**: **Download report** — text snapshot of every check, ready to paste into team chat when triaging.
-- **`RobotSafety.trippedTrigger()`** — returns a WPILib `Trigger` so you can bind safety responses in one line in `configureBindings()`.
-- **`HealthHistory`** — fixed-capacity ring buffer of recent fire/clear events; auto-fed by `HealthMonitor`, published at `/Catalyst/Health/History`, queryable from robot code.
-
-## What's New in v0.3.5-beta
-
-- **`DifferentialWristMechanism` now uses Phoenix-6's native differential control** — `DifferentialMotionMagicVoltage` on the master with `DifferentialFollower` on the slave. Both targets are sent in one CAN frame and stay coordinated at firmware level. Slot 0 holds the pitch (average) gains; Slot 1 holds the roll (differential) gains, tunable separately via `.differentialPid(...)`. Thanks to **tcrvo** for flagging this on Chief Delphi.
-- **Multi-follower support for Claw and Flywheel** — `ClawMechanism.Config.follower(canId, oppose)` is now additive (call it once per follower), and `FlywheelMechanism.Config.primaryFollower(...) / secondaryFollower(...)` add follower motors on each shaft. Thanks to **avrahamavraham** for catching that the single-follower limit was broken.
-- **`RobotSafety` watchdog** — an opt-in cross-mechanism trip that fires when too many ERROR-severity health checks fire simultaneously. Hooks into `HealthMonitor`, publishes to `Catalyst/Safety/`, and runs your `onTrip` callback so team code decides what "all-stop" means.
-- **Catalyst Builder UI** at `docs/tools/builder/index.html` — single-file form-driven Java code generator for every mechanism. Inspired by tcrvo / yteam3211's [FRC Catalyst Subsystem Generator](https://yteam3211.github.io/frc-catalyst-subsystem-generator).
-- **More motor presets** — `KRAKEN_X44` / `KRAKEN_X44_FOC` (added in v0.3.3) joined by `NEO`, `NEO_VORTEX`, `NEO_550`, and `MINION`. `MotorType` also exposes a public constructor for anything we don't ship.
-
-## What's New in v0.3.3-beta
-
-> ⚠️ **Important fix — read if you used `MotorType.KRAKEN_X60_FOC` or `MotorType.FALCON_500_FOC` in earlier 0.3.x versions.** Those two presets shipped with the same stall torque as their non-FOC counterparts; Phoenix-6 FOC actually delivers ~30% more. `holdingVoltage(...)` was over-stated and sim torque under-stated by the same factor, so re-check hand-tuned `kG` values after upgrading. Details in [CHANGELOG.md](CHANGELOG.md).
-
-- **Health Kit** — `frc.lib.catalyst.util.HealthCheck` + `HealthMonitor` give every mechanism a debounced fault layer with INFO/WARN/ERROR severities, live detail strings, and per-edge fire/clear hooks. Every built-in mechanism wires standard motor checks (over-current, high-temp, over-temp cutoff that auto-stops the motor) plus a few mechanism-specific ones (stall, not-zeroed, not-spinning-up, low-pressure). State publishes to `Catalyst/Health/...` on NT and forwards through the existing `AlertManager`.
-- **Health Dashboard** — `docs/tools/health/index.html`, a single-file web viewer that connects to NT4 read-only, shows per-subsystem cards with severity-colored firing checks, filter buttons, and search. Pairs with the existing Tuner UI.
-- **Kraken X44 presets** + a public `MotorType` constructor so teams using NEO, Minion, or any other motor can declare their own: `new MotorType("NEO 550", 0.97, 11000, 100, 1.4)`.
-- **Teams can add their own health checks in one fluent call**: `HealthCheck.builder("Climber", "RopeSlack").severity(WARN).when(() -> ...).debounce(0.5).register();`
-
-## What's New in v0.3.2-beta
-
-- **Tunable PID + Motion Magic by default** — every closed-loop mechanism now publishes its gains under `Catalyst/Tuning/<MechanismName>/...` and applies dashboard edits live on the next robot loop. No extra robot code, no new dependencies, just deploy and tune. See [docs/advanced/tuning.md](docs/advanced/tuning.md). Lock everything for competition with one call: `TunableNumber.disableTuning()`.
-
-## What's New in v0.3.1-beta
-
-- **Fixed**: `ClawMechanism.hasPiece()` now OR-combines beam-break and stall detection (previously beam-break short-circuited the stall latch).
-- **Added**: `PneumaticMechanism.timeInState()` for sequencing with `Commands.waitUntil`.
-
-## What's New in v0.3.0-beta
-
-- **Multi-follower support on `LinearMechanism`** — chain as many follower TalonFXs as you need. Each `withFollower(...)` call is now additive, fixing the v0.2 limitation that capped you at one.
-- **In-house logging core** (`frc.lib.catalyst.logging`) — every mechanism routes telemetry through a pluggable `LogSink`. Default sink keeps the v0.2 `/Catalyst/...` NetworkTables layout so dashboards work unchanged.
-- **AdvantageKit interop without bundling** — install a ~10-line `LogSink` to forward everything into AK, DataLog, or anything else. Catalyst itself has zero AK dependency. See [docs/advanced/logging.md](docs/advanced/logging.md).
-- **IO + Inputs contract** (`frc.lib.catalyst.io`) — every mechanism now publishes a replay-shaped `*MechanismInputs` POJO each loop. Default Phoenix 6 / sim IO swaps land in v0.4.
-- **Three new mechanisms** — `ClawMechanism`, `DifferentialWristMechanism`, `PneumaticMechanism`.
-- **Configurable tolerances** — `RotationalMechanism` and `DifferentialWristMechanism` accept `tolerance(...)` in their builder; `LinearMechanism` already supports it.
-- **Forward-limit auto-zero** on `LinearMechanism` (mirrors the existing reverse-limit support).
-- **Bug fixes** — `RotationalMechanism.atPosition(name)` no longer ignores the configured tolerance; `LinearMechanism` auto-zero now seeds to `config.minPosition` instead of 0; sim motor count tracks the real follower count.
-
----
+## Release history
+
+Every release, from 0.3.0-beta to 2.0.1, is in the
+[CHANGELOG](CHANGELOG.md) with the reasons and the measurements behind each change, and summarised by
+line on the [Releases](https://tomas-1226.github.io/FrcCatalyst/releases.html) page. What is coming in
+Horizon is in the CHANGELOG's `[Unreleased]` section.
 
 ## Architecture
 

@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" role="img" aria-label="FrcCatalyst Horizon card. 2.5.0, in development. What is new: Catalyst Core, fault isolation, Catalyst React and pick and place, scoring as one command, and the new classes. Not released: 2.0.1 is what installs today.">
+  <title>FrcCatalyst Horizon — what is new</title>
+
+  <!--
+    The card that sits under the Horizon banner in the README. Same frame as release-2.0.svg: what is
+    new on the left, the one piece of code that shows it on the right, the new names a team will
+    search for underneath, and the one thing not to get wrong at the bottom. The header rule is the
+    banner's planet rim, so the two read as a pair.
+
+    Horizon only adds, so there is no "what you have to edit" column: its place goes to the code.
+    When 2.5.0 is released, change the chip to the version and the notice to the install line.
+  -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#191a20"/>
+      <stop offset="55%" stop-color="#101116"/>
+      <stop offset="100%" stop-color="#08090b"/>
+    </linearGradient>
+    <radialGradient id="pool" cx="16%" cy="10%" r="54%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- The light breaking over the rim, as on the banner. -->
+    <radialGradient id="dawn" cx="50%" cy="23%" r="42%">
+      <stop offset="0%" stop-color="#e94560" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e94560" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ff9aab" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="flare" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#ffb3c0" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#e94560" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2c2e34" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#2c2e34" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-200%" width="120%" height="500%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="820" rx="20" fill="url(#ground)"/>
+  <rect width="1200" height="820" rx="20" fill="url(#pool)"/>
+  <rect width="1200" height="820" rx="20" fill="url(#dawn)"/>
+
+  <!-- Header -->
+  <g transform="translate(72 62) scale(2.2)">
+    <path d="M13.5 2 5 13h5l-1.5 9L19 10h-5.5z" fill="#e94560"/>
+  </g>
+  <text x="128" y="98" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="52">
+    <tspan font-weight="200" letter-spacing="-1.4" fill="#9a9ba1">Frc</tspan><tspan
+           font-weight="700" letter-spacing="-2" fill="#ffffff">Catalyst</tspan><tspan
+           font-weight="200" letter-spacing="-1.4" fill="#ff92a3" dx="14">Horizon</tspan>
+  </text>
+  <g transform="translate(700 74)">
+    <rect width="74" height="26" rx="13" fill="#e94560" fill-opacity="0.12" stroke="#e94560" stroke-opacity="0.55"/>
+    <circle cx="17" cy="13" r="3.5" fill="#ffb347"/>
+    <text x="29" y="17.5" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="600" fill="#ff92a3">2.5.0</text>
+  </g>
+  <text x="790" y="91.5" font-family="Consolas, ui-monospace, monospace" font-size="11" font-weight="700"
+        letter-spacing="1.4" fill="#6b6d75">IN DEVELOPMENT</text>
+  <text x="128" y="136" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"
+        font-size="22" font-weight="500" fill="#c9cad0">Built for what&#8217;s beyond the bumpers.</text>
+
+  <!-- The rule is the planet's rim, with the flare where the light breaks over it. -->
+  <path d="M72 178 Q600 156 1128 178" fill="none" stroke="url(#rim)" stroke-width="5" opacity="0.5" filter="url(#glow)"/>
+  <path d="M72 178 Q600 156 1128 178" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+  <ellipse cx="600" cy="167" rx="60" ry="9" fill="url(#flare)"/>
+  <circle cx="600" cy="167" r="2.5" fill="#ffffff"/>
+
+  <!-- Left column: what is new. -->
+  <text x="72" y="226" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="700" letter-spacing="1.8" fill="#5c5e65">WHAT&#8217;S NEW</text>
+
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15.5" fill="#9a9ba1">
+    <g>
+      <rect x="72" y="248" width="2.5" height="42" rx="1.25" fill="#e94560" fill-opacity="0.7"/>
+      <text x="92" y="264" font-size="15" font-weight="600" fill="#ffffff">Catalyst Core</text>
+      <text x="92" y="285">One device read per motor per loop, and the loop&#8217;s timing.</text>
+    </g>
+    <g>
+      <rect x="72" y="306" width="2.5" height="42" rx="1.25" fill="#e94560" fill-opacity="0.7"/>
+      <text x="92" y="322" font-size="15" font-weight="600" fill="#ffffff">Fault isolation and run reports</text>
+      <text x="92" y="343">Code that throws stops its own group. Every run leaves a report.</text>
+    </g>
+    <g>
+      <rect x="72" y="364" width="2.5" height="42" rx="1.25" fill="#e94560" fill-opacity="0.7"/>
+      <text x="92" y="380" font-size="15" font-weight="600" fill="#ffffff">Catalyst React</text>
+      <text x="92" y="401">Reflexes for heat, brownout, stale sensors and lost pieces.</text>
+    </g>
+    <g>
+      <rect x="72" y="422" width="2.5" height="42" rx="1.25" fill="#e94560" fill-opacity="0.7"/>
+      <text x="92" y="438" font-size="15" font-weight="600" fill="#ffffff">Pick and place</text>
+      <text x="92" y="459">Collision-free reach, target choice, and knowing what it holds.</text>
+    </g>
+  </g>
+
+  <text x="72" y="500" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14.5"
+        font-weight="500" fill="#70727a">It only adds. No class, method or telemetry key from 2.0.1</text>
+  <text x="72" y="521" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14.5"
+        font-weight="500" fill="#70727a">was renamed or removed.</text>
+
+  <!-- Right column: the code that shows it. -->
+  <text x="672" y="226" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="700" letter-spacing="1.8" fill="#5c5e65">SCORING, AS ONE COMMAND</text>
+
+  <rect x="672" y="244" width="456" height="278" rx="12" fill="#131418" stroke="#23252b"/>
+  <text x="694" y="270" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="600" fill="#4b4d54">choose, line up, drive in, release, confirm</text>
+  <line x1="672" y1="282" x2="1128" y2="282" stroke="#1e2026"/>
+
+  <g font-family="Consolas, ui-monospace, monospace" font-size="13.5" font-weight="600">
+    <text x="694" y="310"><tspan fill="#ffffff">PlacementCommands</tspan><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">score</tspan><tspan fill="#70727a">(</tspan></text>
+    <text x="710" y="334"><tspan fill="#ffffff">Wiring</tspan><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">of</tspan><tspan fill="#70727a">(scorer)</tspan></text>
+    <text x="726" y="358"><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">pose</tspan><tspan fill="#9a9ba1">(drive::getPose)</tspan></text>
+    <text x="726" y="382"><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">holding</tspan><tspan fill="#9a9ba1">(held::holding)</tspan></text>
+    <text x="726" y="406"><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">driveTo</tspan><tspan fill="#9a9ba1">(drive::driveTo)</tspan></text>
+    <text x="726" y="430"><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">release</tspan><tspan fill="#9a9ba1">(claw::setEjecting)</tspan></text>
+    <text x="726" y="454"><tspan fill="#70727a">.</tspan><tspan fill="#ff92a3">requiring</tspan><tspan fill="#9a9ba1">(drive, claw))</tspan></text>
+  </g>
+  <line x1="672" y1="474" x2="1128" y2="474" stroke="#1e2026"/>
+  <text x="694" y="502" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="600">
+    <tspan fill="#e94560">&#8594; </tspan><tspan fill="#ffffff">SCORED</tspan><tspan fill="#4b4d54"> · </tspan><tspan fill="#9a9ba1">NO_PIECE · NO_TARGET · JAMMED · TIMED_OUT</tspan>
+  </text>
+
+  <!-- New names, for a team scanning for a word it recognises. -->
+  <rect x="72" y="560" width="1056" height="1" fill="url(#rule)"/>
+  <text x="72" y="596" font-family="Consolas, ui-monospace, monospace" font-size="11"
+        font-weight="700" letter-spacing="1.8" fill="#5c5e65">NEW IN HORIZON</text>
+
+  <g font-family="Consolas, ui-monospace, monospace" font-size="13" font-weight="600">
+    <g fill="#1c1e23" stroke="#2f323a">
+      <rect x="72"  y="612" width="128" height="32" rx="8"/>
+      <rect x="212" y="612" width="138" height="32" rx="8"/>
+      <rect x="362" y="612" width="162" height="32" rx="8"/>
+      <rect x="536" y="612" width="96"  height="32" rx="8"/>
+      <rect x="644" y="612" width="138" height="32" rx="8"/>
+    </g>
+    <g fill="#c9cad0">
+      <text x="90"  y="633">CatalystCore</text>
+      <text x="230" y="633">CatalystFaults</text>
+      <text x="380" y="633">CatalystRunReport</text>
+      <text x="554" y="633">Reflexes</text>
+      <text x="662" y="633">SchedulerGuard</text>
+    </g>
+    <g fill="#1c1e23" stroke="#2f323a">
+      <rect x="72"  y="654" width="122" height="32" rx="8"/>
+      <rect x="206" y="654" width="106" height="32" rx="8"/>
+      <rect x="324" y="654" width="140" height="32" rx="8"/>
+      <rect x="476" y="654" width="80"  height="32" rx="8"/>
+      <rect x="568" y="654" width="174" height="32" rx="8"/>
+    </g>
+    <g fill="#c9cad0">
+      <text x="90"  y="675">ReachPlanner</text>
+      <text x="224" y="675">ScoringMap</text>
+      <text x="342" y="675">PossessionCore</text>
+      <text x="494" y="675">Scorer</text>
+      <text x="586" y="675">catalyst-agent 2.1</text>
+    </g>
+  </g>
+
+  <!-- What not to get wrong: this is not what installs. -->
+  <rect x="72" y="712" width="1056" height="64" rx="10" fill="#e94560" fill-opacity="0.07" stroke="#e94560" stroke-opacity="0.28"/>
+  <circle cx="100" cy="744" r="8" fill="none" stroke="#e94560" stroke-width="1.6"/>
+  <line x1="100" y1="740" x2="100" y2="745" stroke="#e94560" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="100" cy="749.5" r="1" fill="#e94560"/>
+  <text x="124" y="738" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14"
+        font-weight="600" fill="#f07183">Not released yet. 2.0.1 is what the vendordep installs.</text>
+  <text x="124" y="758" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5"
+        fill="#9a9ba1">Horizon builds from source on main and has passed desktop tests only. 2.5.0 is released after it qualifies on a robot.</text>
+
+  <text x="72" y="804" font-family="Consolas, ui-monospace, monospace" font-size="12"
+        font-weight="600" fill="#4b4d54">github.com/TomAs-1226/FrcCatalyst</text>
+</svg>
