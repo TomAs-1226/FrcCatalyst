@@ -314,6 +314,26 @@ public class CatalystMotor {
 
     // --- Control Methods ---
 
+    /**
+     * Switch the motor and its followers between brake and coast after construction, for an arm
+     * that should be movable by hand while disabled.
+     *
+     * <p>This writes configuration to each controller and waits for the answer, which can take
+     * tens of milliseconds a motor. Call it on a change (disabled, a button), never every loop.
+     *
+     * @param brake true for brake, false for coast
+     * @return true when every controller accepted it
+     * @since 2.5.0
+     */
+    public boolean setBrakeMode(boolean brake) {
+        NeutralModeValue mode = brake ? NeutralModeValue.Brake : NeutralModeValue.Coast;
+        boolean ok = motor.configNeutralMode(mode).isOK();
+        for (TalonFX f : followers) {
+            ok &= f.configNeutralMode(mode).isOK();
+        }
+        return ok;
+    }
+
     /** Set motor output as a percentage [-1, 1]. */
     public void setPercent(double percent) {
         motor.setControl(dutyCycleRequest.withOutput(percent));

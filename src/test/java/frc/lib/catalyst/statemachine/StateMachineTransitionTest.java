@@ -185,6 +185,36 @@ class StateMachineTransitionTest {
     }
 
     @Test
+    void aClosedGuardOnTheOnlyRouteIsReportedAsTheGuardNotAsNoRoute() {
+        FakeClock clock = new FakeClock();
+        FakeBinding fake = new FakeBinding("elevator");
+        boolean[] armClear = {false};
+        StateMachineCore.Builder<St> b = StateMachineCore.builder(St.class, "GuardedRoute").clock(clock);
+        Handle<Double> h = b.bind("elevator", fake);
+        StateMachineCore<St> sm = b.initialState(St.STOW)
+                .routing(Routing.SHORTEST_PATH)
+                .state(St.STOW, s -> s.set(h, 0.0))
+                .state(St.MID, s -> s.set(h, 0.5))
+                .state(St.HIGH, s -> s.set(h, 1.0))
+                .state(St.INTAKE, s -> s.set(h, 0.1))
+                .state(St.CLIMB, s -> s.set(h, 0.0))
+                .allowBoth(St.STOW, St.MID)
+                .allowBoth(St.STOW, St.INTAKE)
+                .allowBoth(St.STOW, St.CLIMB)
+                .edge(St.MID, St.HIGH, e -> e.guard(() -> armClear[0], "armClear"))
+                .build();
+        sm.seed(St.STOW);
+
+        TransitionResult<St> blocked = sm.request(St.HIGH, "test");
+        assertTrue(blocked.rejected());
+        assertEquals(RejectReason.GUARD_BLOCKED, blocked.reason());
+        assertEquals("armClear (MID->HIGH)", blocked.detail());
+
+        armClear[0] = true;
+        assertTrue(sm.request(St.HIGH, "test").accepted(), "the same request passes once the guard opens");
+    }
+
+    @Test
     void anAdvisoryBindingDoesNotGateArrival() {
         Rig r = new Rig();
         r.leds.jam();                    // the advisory binding can never arrive

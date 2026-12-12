@@ -59,7 +59,10 @@ public final class ChaseCore {
 
     /**
      * @param chosen    what to go after, or empty when nothing qualifies
-     * @param rejected  everything else, best first, each with the reason it lost
+     * @param rejected  the targets ranked above the chosen one that were passed over, best first
+     *                  (all of them when nothing was chosen). A target ranked below the choice is in
+     *                  neither list. There is no per-target reason; an unreachable one carries its
+     *                  own {@code note}
      * @param reason    a sentence for {@code Autonomy/Chase/Why}
      */
     public record Choice<T>(Optional<Target<T>> chosen, List<Target<T>> rejected, String reason) {}

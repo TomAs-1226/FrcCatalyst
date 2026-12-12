@@ -114,6 +114,19 @@ public class SysIdRoutine {
                     timeout == null ? Seconds.of(10.0) : timeout,
                     stateCallback);
         }
+
+        /**
+         * This configuration with a state callback, for the units-typed constructor, which has no
+         * callback argument:
+         * {@code new Config(Volts.per(Second).of(1.0), Volts.of(7.0), Seconds.of(10.0)).withStateCallback(cb)}.
+         * A fourth constructor taking both would make {@code new Config(null, ...)} ambiguous.
+         *
+         * @param callback notified whenever the test state changes; may be null
+         * @since 2.5.0
+         */
+        public Config withStateCallback(Consumer<SysIdRoutineLog.State> callback) {
+            return new Config(rampRateVoltsPerSecond, stepVoltage, timeout, callback);
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ import org.wpilib.driverstation.GenericHID.RumbleType;
 import org.wpilib.system.Timer;
 import frc.lib.catalyst.command.Commands;
 import org.wpilib.command3.Trigger;
+import org.wpilib.command3.button.CommandGenericHID;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +68,19 @@ public final class RumbleEvents {
      */
     public RumbleEvents(GenericHID driver, GenericHID operator) {
         this(driver, operator, () -> 1.0);
+    }
+
+    /**
+     * From command controllers, so robot code does not have to write {@code getHID().getHID()}:
+     * {@code RumbleEvents.of(driver.getHID(), operator.getHID())} for two {@code CommandGamepad}s.
+     *
+     * @param driver   the driver's controller, or null
+     * @param operator the operator's controller, or null
+     * @since 2.5.0
+     */
+    public static RumbleEvents of(CommandGenericHID driver, CommandGenericHID operator) {
+        return new RumbleEvents(driver == null ? null : driver.getHID(),
+                operator == null ? null : operator.getHID());
     }
 
     /** Preserve live dashboard rumble scaling without subclassing the final alpha-7 GenericHID. */

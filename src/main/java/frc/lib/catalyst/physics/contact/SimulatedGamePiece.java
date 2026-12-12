@@ -257,8 +257,19 @@ public final class SimulatedGamePiece {
 
     /** Put it somewhere and stop it. */
     public void reset(Translation3d where) {
+        reset(where, Translation3d.ZERO);
+    }
+
+    /**
+     * Put it somewhere, moving: a piece leaving a shooter or an intake.
+     *
+     * @param where    position, metres
+     * @param velocity velocity, metres per second
+     * @since 2.5.0
+     */
+    public void reset(Translation3d where, Translation3d velocity) {
         this.position = where;
-        this.velocity = Translation3d.ZERO;
+        this.velocity = velocity;
         this.contacts = 0;
     }
 

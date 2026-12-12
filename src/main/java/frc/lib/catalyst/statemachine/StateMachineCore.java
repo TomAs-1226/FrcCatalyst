@@ -1013,7 +1013,30 @@ public final class StateMachineCore<S extends Enum<S>> {
             if (!edgePassable(current, target)) return RejectReason.GUARD_BLOCKED;
             return RejectReason.NONE;
         }
-        return planRoute(current, target).isEmpty() ? RejectReason.NO_ROUTE : RejectReason.NONE;
+        if (!planRoute(current, target).isEmpty()) return RejectReason.NONE;
+        // No route with the guards as they stand. If there would be one with every guard open, the
+        // honest answer is the guard that is closed, not "no route": the driver can do something
+        // about a guard and nothing about a missing edge.
+        return closedGuardOnRoute(current, target) != null
+                ? RejectReason.GUARD_BLOCKED : RejectReason.NO_ROUTE;
+    }
+
+    /**
+     * The first closed edge guard on the route the graph would take with every guard open, as text
+     * for the rejection's detail, or null when no guard is what stands in the way.
+     */
+    private String closedGuardOnRoute(S from, S to) {
+        S at = from;
+        for (S hop : graph.route(from, to).hops()) {
+            EdgeSpec<S> e = edgeSpecs.get(edgeKey(at, hop));
+            if (e != null && e.guard != null && !safeGuard(e.guard, false)) {
+                String why = e.guardReason.isEmpty() ? "edge guard" : e.guardReason;
+                // The direct edge keeps the bare reason it has always reported.
+                return at == from && hop == to ? why : why + " (" + at.name() + "->" + hop.name() + ")";
+            }
+            at = hop;
+        }
+        return null;
     }
 
     /**
@@ -1064,6 +1087,10 @@ public final class StateMachineCore<S extends Enum<S>> {
                 return spec == null || spec.entryGuardReason.isEmpty() ? "entry guard" : spec.entryGuardReason;
             }
             case GUARD_BLOCKED: {
+                if (routing != Routing.DIRECT_ONLY) {
+                    String onRoute = closedGuardOnRoute(current, target);
+                    if (onRoute != null) return onRoute;
+                }
                 EdgeSpec<S> e = edgeSpecs.get(edgeKey(current, target));
                 return e == null || e.guardReason.isEmpty() ? "edge guard" : e.guardReason;
             }

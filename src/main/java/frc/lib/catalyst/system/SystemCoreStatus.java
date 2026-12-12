@@ -75,6 +75,10 @@ public final class SystemCoreStatus {
      * immediately, and doing so in a JVM without the HAL natives terminates the process. Clearing
      * has to stay lazy so a caller can undo an override without triggering the very thing the
      * override existed to avoid.
+     *
+     * <p>This replaces the instance, so a reference taken from {@link #getInstance()} before the
+     * call keeps reading the old source. Call {@code getInstance()} where you read, or install the
+     * source before anything asks for the instance.
      */
     public static synchronized void useSource(SystemCoreSource source) {
         instance = source == null ? null : new SystemCoreStatus(source);

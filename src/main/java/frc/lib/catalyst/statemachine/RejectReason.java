@@ -21,7 +21,11 @@ public enum RejectReason {
     /** No edge exists from the current state to the target, and routing is {@link Routing#DIRECT_ONLY}. */
     NO_EDGE,
 
-    /** Routing is {@link Routing#SHORTEST_PATH} but no legal path exists right now. */
+    /**
+     * Routing is {@link Routing#SHORTEST_PATH} but no legal path exists right now, and no edge
+     * guard is the cause: when opening a guard would make a route, the answer is
+     * {@link #GUARD_BLOCKED}.
+     */
     NO_ROUTE,
 
     /** An edge guard on the chosen path evaluated false. The detail carries the guard's reason string. */

@@ -14,6 +14,15 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Added
 
+- **Five small additions for calls agents (and people) reached for and did not find.**
+  `CatalystMotor.setBrakeMode(boolean)` switches the motor and its followers between brake and coast
+  after construction; it writes configuration and blocks, so call it on a change, never every loop,
+  and it has not been run on hardware. `SysIdRoutine.Config.withStateCallback(...)` lets a units-typed
+  ramp rate carry a state callback. `SimulatedGamePiece.reset(position, velocity)` launches a piece
+  instead of only placing it. `RumbleEvents.of(driver.getHID(), operator.getHID())` takes command
+  controllers. `DECISIONS.md` records what was decided about every reported API problem, including
+  the ones left alone.
+
 - **`AimingSolverVector.builder()`**, so it is built the same way as `AimingSolver`. The public
   `Builder` constructor still works.
 - **Collision-free superstructure motion** (`placement.reach`). The order mechanisms move in used to
@@ -216,6 +225,12 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   the JDK. The names were taken from the handheld's source and each was found on this branch.
 
 ### Changed
+
+- **A request blocked by an edge guard on its route is rejected as `GUARD_BLOCKED`, not `NO_ROUTE`.**
+  With `SHORTEST_PATH` routing, a closed guard on the only way out used to read "no legal route", and
+  the guard's reason was lost. The rejection now carries the reason and the edge, for example
+  `armClear (MID->HIGH)`. `NO_ROUTE` means no guard is the cause. Code that matched on `NO_ROUTE` for
+  a guarded edge sees `GUARD_BLOCKED` instead; nothing about which requests are accepted changes.
 
 - **A mechanism whose `periodic()` keeps throwing is reported every five seconds, not fifty times a
   second.** The throw was already caught, but each one wrote a full stack trace to the Driver

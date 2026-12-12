@@ -51,7 +51,9 @@ public abstract class CommandOpMode extends CatalystOpMode {
      * @param supplier            builds the command when the mode starts
      * @param useDefaultScheduler false to drive a scheduler of this mode's own, which is what a
      *                            test wants — two modes sharing the default scheduler inherit each
-     *                            other's commands
+     *                            other's commands. Mechanisms register their periodic and their
+     *                            default commands on the default scheduler, so with false they do
+     *                            not run: a robot passes true
      */
     protected CommandOpMode(Supplier<Command> supplier, boolean useDefaultScheduler) {
         super(useDefaultScheduler);
