@@ -260,7 +260,8 @@ public sealed interface RollerGoal
      * Stop the rollers and hold them stopped.
      *
      * <p>Name this explicitly in every state that does not want the roller moving, rather than
-     * omitting the roller from the state. Omission inherits the previous state's behaviour;
+     * omitting the roller from the state. A state that leaves the roller out falls back to the
+     * builder's {@code defaults(...)}, and to no goal at all when the defaults do not name it;
      * this asserts zero.
      *
      * @return the shared idle goal

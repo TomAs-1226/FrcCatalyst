@@ -8,8 +8,8 @@ package frc.lib.catalyst.io;
  * switches. The mechanism layer issues control commands through this
  * interface and pulls sensor state through {@link #updateInputs}.
  *
- * <p>Catalyst v0.3 ships the interface and {@link LinearMechanismInputs}.
- * Default Phoenix 6 / ElevatorSim implementations land in v0.4. Teams
+ * <p>Catalyst ships the interface and {@link LinearMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet. Teams
  * that want IO swapping today can implement this interface directly
  * against any motor controller; the rest of Catalyst is agnostic.
  */

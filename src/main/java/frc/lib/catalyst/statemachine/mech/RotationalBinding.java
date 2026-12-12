@@ -161,7 +161,7 @@ public final class RotationalBinding implements Actuator<RotationalGoal> {
      * a stuck transition and {@link #note(RotationalGoal)} says why.
      *
      * <p>This method never throws. An exception escaping here would propagate out of
-     * {@code CommandScheduler.run()} and take the whole robot loop down with it, so the entire body
+     * {@code Scheduler.run()} and take the whole robot loop down with it, so the entire body
      * is guarded and falls back to the same benign hold.
      */
     @Override

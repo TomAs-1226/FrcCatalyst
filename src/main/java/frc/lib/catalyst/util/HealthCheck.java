@@ -17,7 +17,7 @@ import java.util.function.Supplier;
  * stall, and disconnect checks. Teams can add their own:
  *
  * <pre>{@code
- * HealthCheck.builder(this, "PressureLow")
+ * HealthCheck.builder("Pneumatics", "PressureLow")
  *     .severity(HealthCheck.Severity.WARN)
  *     .description("Air pressure below operating threshold")
  *     .when(() -> pressure.getPSI() < 80)

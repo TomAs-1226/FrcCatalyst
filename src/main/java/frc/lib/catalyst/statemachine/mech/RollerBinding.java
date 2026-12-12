@@ -253,7 +253,7 @@ public final class RollerBinding implements Actuator<RollerGoal> {
      * disable stall-based pickup on every robot that relies on it.
      *
      * <p>This method never throws. An exception escaping here would propagate out of
-     * {@code CommandScheduler.run()} and take the robot loop with it, so an unrecognised or
+     * {@code Scheduler.run()} and take the robot loop with it, so an unrecognised or
      * {@code null} goal degrades to stopping the rollers — the one behaviour that is safe under
      * every circumstance.
      */

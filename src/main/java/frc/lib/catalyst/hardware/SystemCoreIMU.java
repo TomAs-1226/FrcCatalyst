@@ -77,7 +77,7 @@ public final class SystemCoreIMU implements CatalystIMU {
      * and the leftover becomes a large constant angular acceleration that is not happening. On a
      * bench with a stationary robot that was measured at -1.89 rad/s².
      *
-     * <p>Pass {@link Rotation2d#kZero} to say "the sensor frame is the robot frame" — which is what
+     * <p>Pass {@code Rotation2d.ZERO} to say "the sensor frame is the robot frame" — which is what
      * a FLAT board aligned with robot-forward means. LANDSCAPE/PORTRAIT need a measured full 3D
      * transform, which this planar API does not represent; a yaw rotation cannot certify their raw axes.
      *

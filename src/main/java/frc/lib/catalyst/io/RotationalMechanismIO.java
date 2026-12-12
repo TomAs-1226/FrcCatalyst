@@ -7,8 +7,9 @@ package frc.lib.catalyst.io;
  * axis. The mechanism layer hands position commands to this interface and
  * pulls sensor state through {@link #updateInputs}.
  *
- * <p>Catalyst v0.3 ships the interface and {@link RotationalMechanismInputs}.
- * Default Phoenix 6 / SingleJointedArmSim implementations land in v0.4.
+ * <p>Catalyst ships the interface and {@link RotationalMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code RotationalMechanism}
+ * talks to its motors directly.
  */
 public interface RotationalMechanismIO {
 

@@ -196,7 +196,7 @@ public final class FlywheelBinding implements Actuator<FlywheelGoal> {
      * Nothing here can throw: the supplier attached to a tracked goal is invoked inside the
      * command's {@code run} body by the scheduler, never while the command is being built, and a
      * {@code null} goal degrades to a stop rather than to a {@code NullPointerException}
-     * propagating out of {@code CommandScheduler.run()} and taking the robot loop with it.
+     * propagating out of {@code Scheduler.run()} and taking the robot loop with it.
      *
      * @param goal the goal to pursue
      * @return a fresh command; never {@code null}

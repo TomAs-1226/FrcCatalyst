@@ -41,17 +41,24 @@ import java.util.function.Supplier;
  * <pre>{@code
  * private final SimDashboard dash = new SimDashboard();   // port 5805
  *
+ * // A slider hands you a number; keep it in a field and let a track command follow it.
+ * private double elevatorMeters;
+ * private double shooterRps;
+ *
  * public void robotInit() {
+ *     elevator.setDefaultCommand(elevator.track(() -> elevatorMeters));
+ *     shooter.setDefaultCommand(shooter.track(() -> shooterRps));
+ *
  *     dash.add(elevator)
- *         .slider("Height (m)", 0.0, 0.6, elevator::setSetpoint)
- *         .command("Stow", elevator::stow)
- *         .command("Score", elevator::score);
+ *         .slider("Height (m)", 0.0, 0.6, meters -> elevatorMeters = meters)
+ *         .command("Stow", () -> elevator.goTo(0.0))
+ *         .command("Score", () -> elevator.goTo(0.55));
  *     dash.add(intake)
  *         .command("Run",  intake::intake)
- *         .command("Stop", intake::stop)
+ *         .command("Stop", intake::stopCommand)
  *         .toggle("Game piece", intake::setSimHasPiece);
  *     dash.add(shooter)
- *         .slider("Target (rps)", 0.0, 90.0, shooter::setVelocity);
+ *         .slider("Target (rps)", 0.0, 90.0, rps -> shooterRps = rps);
  *     dash.start();
  * }
  *

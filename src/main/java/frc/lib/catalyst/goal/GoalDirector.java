@@ -45,7 +45,7 @@ import frc.lib.catalyst.identity.CatalystFeatures;
  * <h2>Example</h2>
  * <pre>{@code
  * GoalDirector director = GoalDirector.builder()
- *     .coordinator(superstructure)   // optional
+ *     .superstructure(superstructure)   // optional
  *     .defaultGoal(STOW)             // safe fallback (optional)
  *     .build();
  *
@@ -262,7 +262,11 @@ public class GoalDirector {
          * The superstructure coordinator goals drive. Optional — leave it out
          * and goals are pure setup-command intents (still get telemetry and
          * override for free).
+         *
+         * @deprecated use {@link #superstructure(SuperstructureLike)}, which takes this and the
+         *     state machine's {@code Superstructure} alike.
          */
+        @Deprecated
         public Builder coordinator(SuperstructureCoordinator coordinator) {
             this.coordinator = coordinator;
             return this;
@@ -287,11 +291,6 @@ public class GoalDirector {
         }
 
         /**
-         * The safe fallback goal — what the robot "wants" when nothing else is
-         * requested (usually STOW). Used by {@link #pursueDefault()} and shown
-         * as the idle {@code Active} goal. Optional.
-         */
-        /**
          * Namespace this director's telemetry as {@code /Catalyst/Goal/<name>/...}. Leave it unset
          * and the keys are exactly what they have always been. Set it on every director as soon as
          * a robot has more than one, or they overwrite each other.
@@ -301,6 +300,11 @@ public class GoalDirector {
             return this;
         }
 
+        /**
+         * The safe fallback goal — what the robot "wants" when nothing else is
+         * requested (usually STOW). Used by {@link #pursueDefault()} and shown
+         * as the idle {@code Active} goal. Optional.
+         */
         public Builder defaultGoal(Goal defaultGoal) {
             this.defaultGoal = defaultGoal;
             return this;

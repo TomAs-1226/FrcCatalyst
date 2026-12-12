@@ -61,7 +61,7 @@ import java.util.function.Consumer;
  *
  * <h2>Nothing here throws at runtime</h2>
  *
- * <p>{@link #pursueCommand} and {@link #atGoal} run inside {@code CommandScheduler.run()}. An exception
+ * <p>{@link #pursueCommand} and {@link #atGoal} run inside {@code Scheduler.run()}. An exception
  * escaping either one propagates out of the scheduler and takes the whole robot loop with it, turning a
  * misspelled preset into a dead robot. So every runtime path degrades instead: an unresolvable goal
  * pursues {@link LinearMechanism#holdPosition()} (which leaves the mechanism where it already is) and

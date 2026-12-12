@@ -554,7 +554,7 @@ reason, which is a real and useful answer.
 backs off — a reflex. `PowerPredictor` is asked about the future — a plan.
 
 ```java
-if (power.canSustain(60.0)) { elevator.raise().schedule(); }
+if (power.canSustain(60.0)) { Scheduler.getDefault().schedule(elevator.raise()); }
 
 var plan = power.plan(
     new PowerDemand("Elevator", 60), new PowerDemand("Shooter", 45), new PowerDemand("Intake", 25));

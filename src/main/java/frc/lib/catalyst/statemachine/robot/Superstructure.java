@@ -190,7 +190,7 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
     /**
      * Steps the engine exactly once per scheduler loop.
      *
-     * <p>{@code CommandScheduler.run()} runs every {@code Mechanism.periodic()} before it polls
+     * <p>{@code Scheduler.run()} runs every {@code Mechanism.periodic()} before it polls
      * triggers and before it runs any command, so the engine always evaluates arrival against
      * inputs that every mechanism has already refreshed this loop.
      */
@@ -422,7 +422,7 @@ public final class Superstructure<S extends Enum<S>> extends frc.lib.catalyst.co
     public CatalystCommand transitionTo(String stateName) {
         // Resolution happens inside the deferred supplier, and a bad name is logged as a rejection
         // rather than thrown — an exception escaping here would propagate out of
-        // CommandScheduler.run() and take the robot loop with it.
+        // Scheduler.run() and take the robot loop with it.
         return Commands.defer(() -> {
             S target;
             try {

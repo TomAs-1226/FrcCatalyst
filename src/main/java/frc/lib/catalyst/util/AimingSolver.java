@@ -45,12 +45,18 @@ import org.wpilib.math.kinematics.ChassisVelocities;
  *     .iterations(3)
  *     .build();
  *
- * // Each loop:
+ * // Each loop, read the solution:
  * AimingSolver.Solution s = solver.solve(drive.getPose(), drive.getFieldRelativeSpeeds());
- * turret.aimAtFieldAngle(s.turretFieldAngleDeg(), drive.getHeading().getDegrees());
- * shooter.spinUp(s.shooterRpm());
- * hood.goTo(s.hoodDegrees());
+ * double turretFieldDeg = s.turretFieldAngleDeg();
+ * double shooterRps = s.shooterRpm() / 60.0;   // the table is in rpm; FlywheelMechanism takes rps
+ * double hoodDeg = s.hoodDegrees();
  * boolean readyToShoot = turret.atSetpoint() && shooter.atSpeed() && s.feasible();
+ *
+ * // The mechanisms follow those numbers through commands built once, from suppliers:
+ * //   turret.aimAtFieldAngle(() -> turretFieldDeg, () -> drive.getHeading().getDegrees())
+ * //   shooter.track(() -> shooterRps)
+ * //   hood.track(() -> hoodDeg)
+ * // with the three values kept in fields that the loop above writes.
  * }</pre>
  */
 public final class AimingSolver {

@@ -26,7 +26,7 @@ import org.wpilib.system.Timer;
  * history.addSample(drive.getPose());
  *
  * // Get pose at a past timestamp (for vision compensation):
- * Optional<Pose2d> pastPose = history.getPoseAtTime(visionTimestamp);
+ * Pose2d pastPose = history.getPoseAtTime(visionTimestamp);
  *
  * // Get current velocity from pose differences:
  * double speed = history.getTranslationalVelocity();

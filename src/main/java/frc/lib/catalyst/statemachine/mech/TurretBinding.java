@@ -216,7 +216,7 @@ public final class TurretBinding implements Actuator<TurretGoal> {
      * <p>This method never throws. A malformed goal — a null goal, or an aiming mode missing a
      * supplier that {@link #validate} would have reported at build time — falls back to
      * {@link TurretMechanism#holdAngle()}. That is the right failure: an exception here would
-     * propagate out of {@code CommandScheduler.run()} and stop the entire robot loop, whereas a
+     * propagate out of {@code Scheduler.run()} and stop the entire robot loop, whereas a
      * turret that holds its last aim is merely unhelpful, and {@link #note} says so out loud.
      */
     @Override

@@ -7,8 +7,9 @@ package frc.lib.catalyst.io;
  * Pitch and roll resolution is the mechanism's responsibility; the IO layer
  * just deals with the two physical motors.
  *
- * <p>Catalyst v0.3 ships the interface and {@link DifferentialWristMechanismInputs}.
- * Default Phoenix 6 implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link DifferentialWristMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code DifferentialWristMechanism}
+ * talks to its motors directly.
  */
 public interface DifferentialWristMechanismIO {
 

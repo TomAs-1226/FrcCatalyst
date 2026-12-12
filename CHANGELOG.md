@@ -14,6 +14,8 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Added
 
+- **`AimingSolverVector.builder()`**, so it is built the same way as `AimingSolver`. The public
+  `Builder` constructor still works.
 - **Collision-free superstructure motion** (`placement.reach`). The order mechanisms move in used to
   be written by hand per transition, and a forgotten edge was found by the robot. `ReachModel`
   describes the mechanism in side view - sliding and rotating joints carrying bars and discs, the
@@ -240,6 +242,21 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Fixed
 
+- **Javadoc and docs that taught calls which do not compile.** Found by agents writing 286 robot files
+  against this branch and following the examples literally. `Action`'s example used `.untilTrue` on its
+  builder (the method is `until`); `HealthCheck.builder` was shown taking `this`; `LoopMonitor` and nine
+  binding comments named `CommandScheduler`; `homeOnCurrent` and the `SuperstructureCoordinator` example
+  told readers to use the deprecated `timeoutAfter`; `AimingSolver`'s example passed rpm to
+  `FlywheelMechanism.spinUp`, which takes rps, and called commands as if they were setters;
+  `SimDashboard`'s example used three methods no mechanism has; `PoseHistory` and `IntentCore.held()`
+  were described as returning an `Optional`; `AutoSelector` showed `auto.schedule()`; two pages linked
+  `Rotation2d#kZero`, which alpha-7 spells `ZERO`; `RollerGoal.idle()` said a state that omits the roller
+  inherits the previous state's goal, when it falls back to the defaults; and the `io` interfaces still
+  promised default implementations "in v0.4". The site said five decorators were renamed in 2.x: it is
+  four, and `withTimeout(seconds)` kept its name.
+- **`GoalDirector.Builder.defaultGoal` had no javadoc** because its comment sat above `name(...)`.
+  `coordinator(...)` is now marked deprecated in favour of `superstructure(...)`, which the docs already
+  recommended.
 - **A mechanism's `periodic()` hid a failed assertion and an out-of-memory error.** Its guard caught
   every `Error`, wider than the rule the rest of fault isolation follows, so an `AssertionError` thrown
   inside `periodic()` was logged as a bug and the test that raised it passed. It now uses

@@ -6,8 +6,9 @@ package frc.lib.catalyst.io;
  * <p>Supports a primary wheel and an optional secondary wheel running at an
  * independent velocity (e.g., differential spin for shot arc).
  *
- * <p>Catalyst v0.3 ships the interface and {@link FlywheelMechanismInputs}.
- * Default Phoenix 6 / FlywheelSim implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link FlywheelMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code FlywheelMechanism}
+ * talks to its motors directly.
  */
 public interface FlywheelMechanismIO {
 

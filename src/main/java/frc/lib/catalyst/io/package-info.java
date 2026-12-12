@@ -15,9 +15,9 @@
  * <p>The {@code *IO} interfaces declared in this package describe the
  * hardware contract for each mechanism — what control inputs the
  * mechanism can issue and how it pulls back sensor readings. Default
- * Phoenix 6 / WPILib simulation implementations are scheduled for v0.4.
- * In v0.3 the interfaces and input POJOs are stable; the implementations
- * users build against them are stable too.
+ * Phoenix 6 / WPILib simulation implementations do not exist, and no stock
+ * mechanism accepts these interfaces yet: they are a contract for a team's
+ * own IO layer. The interfaces and input POJOs are stable.
  *
  * <p>Catalyst does not depend on AdvantageKit. See
  * {@code docs/advanced/logging.md} for the 10-line bridge that lets teams

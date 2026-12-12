@@ -3,8 +3,9 @@ package frc.lib.catalyst.io;
 /**
  * Hardware contract for a roller mechanism (intake, conveyor, indexer).
  *
- * <p>Catalyst v0.3 ships the interface and {@link RollerMechanismInputs}.
- * Default Phoenix 6 implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link RollerMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code RollerMechanism}
+ * talks to its motors directly.
  */
 public interface RollerMechanismIO {
 

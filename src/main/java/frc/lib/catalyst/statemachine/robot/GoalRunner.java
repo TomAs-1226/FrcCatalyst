@@ -268,7 +268,7 @@ public final class GoalRunner<S extends Enum<S>, G> implements Command {
 
     private void report(String what, RuntimeException ex) {
         // Nothing here may propagate: an exception escaping a default command takes down
-        // CommandScheduler.run(), and with it the entire robot loop.
+        // Scheduler.run(), and with it the entire robot loop.
         System.err.println("[Catalyst] binding '" + key + "' threw from " + what + "(): " + ex);
     }
 

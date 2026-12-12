@@ -179,7 +179,7 @@ public final class WristBinding implements Actuator<WristGoal> {
      * <p>Never throws. The two-argument {@code goTo} performs no preset lookup and so has no
      * failure mode of its own, but a {@code null} goal — which can only reach this method through
      * a mis-wired machine — degrades to a plain hold rather than an exception that would propagate
-     * out of {@code CommandScheduler.run()} and take the robot loop down with it.
+     * out of {@code Scheduler.run()} and take the robot loop down with it.
      */
     @Override
     public CatalystCommand pursueCommand(WristGoal goal) {

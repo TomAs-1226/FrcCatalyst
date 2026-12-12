@@ -40,7 +40,7 @@ import java.util.Map;
  *
  * // In autonomousInit:
  * Command auto = autos.getSelected();
- * auto.schedule();
+ * Scheduler.getDefault().schedule(auto);
  * }</pre>
  */
 public class AutoSelector {

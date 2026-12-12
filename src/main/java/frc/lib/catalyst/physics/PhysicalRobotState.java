@@ -44,7 +44,7 @@ public record PhysicalRobotState(
 
     /**
      * Direction of travel as a field-relative bearing. Meaningless when the robot is nearly stopped,
-     * so this returns {@link Rotation2d#kZero} below 1 cm/s rather than amplifying noise.
+     * so this returns {@code Rotation2d.ZERO} below 1 cm/s rather than amplifying noise.
      */
     public Rotation2d headingOfTravel() {
         if (speedMetersPerSecond() < 0.01) return Rotation2d.ZERO;

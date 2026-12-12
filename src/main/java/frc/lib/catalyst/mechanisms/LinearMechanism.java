@@ -528,7 +528,7 @@ public class LinearMechanism extends CatalystMechanism {
      * toward the stop) until the stator current reaches {@code currentThresholdAmps},
      * then seed the encoder to {@code seedMeters}, hold there, and mark the
      * mechanism zeroed. Useful when there is no limit switch. Bound it with
-     * {@code .timeoutAfter(...)} as a safety net in case the spike never arrives.
+     * {@code .withTimeout(...)} as a safety net in case the spike never arrives.
      */
     public CatalystCommand homeOnCurrent(double volts, double currentThresholdAmps, double seedMeters) {
         return run(() -> {

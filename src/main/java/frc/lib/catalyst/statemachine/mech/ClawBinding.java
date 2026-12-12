@@ -177,7 +177,7 @@ public final class ClawBinding implements Actuator<ClawGoal> {
      *
      * <p>This method never throws and never allocates. An unrecognised or {@code null} goal
      * reports "not arrived" rather than raising: an exception escaping here would propagate out
-     * of {@code CommandScheduler.run()} and take the entire robot loop down mid-match, whereas a
+     * of {@code Scheduler.run()} and take the entire robot loop down mid-match, whereas a
      * goal that never reports arrival blows its hop deadline and is handled by the fault policy
      * exactly like any other mechanism that failed to get where it was told to go.
      *
@@ -398,7 +398,7 @@ public final class ClawBinding implements Actuator<ClawGoal> {
      *
      * <p>This method never throws. A {@code null} or unrecognised goal falls through to
      * {@code stopCommand()} — a claw that is not being driven is the safe failure, and an
-     * exception raised here would escape {@code CommandScheduler.run()} and end the match.
+     * exception raised here would escape {@code Scheduler.run()} and end the match.
      */
     @Override
     public CatalystCommand pursueCommand(ClawGoal goal) {

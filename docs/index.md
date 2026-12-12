@@ -193,11 +193,12 @@ every linear mechanism; the other types have their own. SysId quasistatic and dy
 on every mechanism without wiring anything.
 
 {: .note }
-> **Five decorator names changed in 2.x.** Commands v3 took those names for methods that return
+> **Four decorator names changed in 2.x.** Commands v3 took those names for methods that return
 > group *builders*, and Java will not let Catalyst narrow a builder back to a finished command — so
 > Catalyst's are renamed rather than shadowing v3's: `until` → `untilTrue`, `andThen` → `then`,
-> `alongWith` → `together`, `raceWith` → `racing`, `withTimeout` → `timeoutAfter`. `withName`,
-> `finallyDo` and `beforeStarting` are unchanged.
+> `alongWith` → `together`, `raceWith` → `racing`. `withTimeout(seconds)`, `withName`,
+> `finallyDo` and `beforeStarting` are unchanged; `timeoutAfter` is a deprecated alias of
+> `withTimeout` and will be removed.
 
 ### The whole robot is one state machine
 
@@ -334,7 +335,7 @@ subsystem you wrote yourself are a separate job; the port guide below covers tho
 | | |
 |---|---|
 | `SubsystemBase` is gone | Catalyst subsystems implement `CatalystSubsystem`, which restores `run(Runnable)`, `runOnce(Runnable)` and `startEnd(...)`. If you implement `CatalystSubsystem` directly and write your own `periodic()`, call `registerPeriodic()` in your constructor — v3's `Mechanism` is an interface with no constructor to hook, and an unregistered `periodic()` compiles and silently never ticks. Subclasses of `CatalystMechanism` already do this. |
-| Five decorators renamed | `untilTrue`, `then`, `together`, `racing`, `timeoutAfter`. |
+| Four decorators renamed | `untilTrue`, `then`, `together`, `racing`. `withTimeout(seconds)` keeps its name. |
 | `AutoSelector.getChooser()` | Returns `Selectable<String>`; alpha-7 deleted `SendableChooser` outright, so there is no type left to return. Rename `setDefaultOption` → `addDefault` and `addOption` → `add`. **The one API break 2027 forced on this library** — every other member of `AutoSelector`, `getSelected()` included, is unchanged. The widget's NetworkTables key also moves from `/SmartDashboard/<key>` to `/<key>`, so a dashboard layout hardcoding the old path needs repointing. |
 | `ServoMechanism.getServo()` | Now `getPwm()`. Not a rename for its own sake: servos are a hardware limitation on Systemcore, and the port guide below says what actually works. |
 | Commands need two JVM flags | `--add-opens java.base/jdk.internal.vm=ALL-UNNAMED` and `--add-opens java.base/java.lang=ALL-UNNAMED`. Nothing fails at build time and nothing fails at startup — the first command the scheduler runs throws `ExceptionInInitializerError` from inside WPILib, naming no class of yours. Catalyst checks when it builds a command and throws something legible instead; `CommandRuntime.isAvailable()` asks directly. |

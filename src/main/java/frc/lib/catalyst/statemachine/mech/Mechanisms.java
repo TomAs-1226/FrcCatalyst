@@ -1280,7 +1280,7 @@ public final class Mechanisms {
      *
      * <p>Nothing here throws at runtime. Where a user-supplied factory hands back {@code null}, or a
      * {@code null} goal arrives, the binding degrades to a do-nothing command rather than letting an
-     * exception escape into {@code CommandScheduler.run()} and take the robot loop with it. Genuine
+     * exception escape into {@code Scheduler.run()} and take the robot loop with it. Genuine
      * exceptions from inside a user's own lambda are deliberately <em>not</em> swallowed — hiding
      * those would trade a visible crash for an invisible one.
      *

@@ -148,9 +148,9 @@ v3's:
 | `.andThen(next)` | `.then(next)` |
 | `.alongWith(others)` | `.together(others)` |
 | `.raceWith(others)` | `.racing(others)` |
-| `.withTimeout(seconds)` | `.timeoutAfter(seconds)` |
 
-`withName`, `finallyDo` and `beforeStarting` are unchanged.
+`withTimeout(seconds)`, `withName`, `finallyDo` and `beforeStarting` are unchanged. `timeoutAfter` was the
+name for a while and is now a deprecated alias of `withTimeout`.
 
 ### `ServoMechanism.getServo()` is now `getPwm()`
 

@@ -144,7 +144,7 @@ public class LoopMonitor {
      * <pre>{@code
      * public void robotPeriodic() {
      *     loop.begin();
-     *     CommandScheduler.getInstance().run();
+     *     Scheduler.getDefault().run();
      *     loop.end();
      * }
      * }</pre>

@@ -140,7 +140,7 @@ public final class IntentCore {
         return samples;
     }
 
-    /** The guess currently held, or empty. */
+    /** The guess currently held, or the empty string {@code ""} when there is none. Never null. */
     public String held() {
         return held;
     }

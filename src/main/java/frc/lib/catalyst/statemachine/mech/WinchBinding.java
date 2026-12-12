@@ -194,7 +194,7 @@ public final class WinchBinding implements Actuator<WinchGoal> {
      *
      * <p>{@code Stop} and an unrecognised or {@code null} goal both fall through to
      * {@code runAtSpeed(0)}. That shared fallback is why this method has no {@code throw} in
-     * it: an exception raised here would propagate out of {@code CommandScheduler.run()} and
+     * it: an exception raised here would propagate out of {@code Scheduler.run()} and
      * take the whole robot loop down, and zero output is the correct thing to do when the
      * binding does not understand what it was asked for.
      */

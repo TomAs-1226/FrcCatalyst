@@ -3,8 +3,9 @@ package frc.lib.catalyst.io;
 /**
  * Hardware contract for a motor-driven claw / gripper.
  *
- * <p>Catalyst v0.3 ships the interface and {@link ClawMechanismInputs}.
- * Default Phoenix 6 implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link ClawMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code ClawMechanism}
+ * talks to its motors directly.
  */
 public interface ClawMechanismIO {
 

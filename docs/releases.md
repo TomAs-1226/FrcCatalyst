@@ -222,7 +222,7 @@ reachable in a unit test.
 
 ### What changed for you
 
-Five decorators were renamed. Commands v3 took the names and gave them incompatible return types, so
+Four decorators were renamed. Commands v3 took the names and gave them incompatible return types, so
 Java will not allow an override — this is the one place API stability could not be kept:
 
 | 1.x | 2.x |
@@ -231,7 +231,7 @@ Java will not allow an override — this is the one place API stability could no
 | `.andThen(...)` | `.then(...)` |
 | `.alongWith(...)` | `.together(...)` |
 | `.raceWith(...)` | `.racing(...)` |
-| `.withTimeout(...)` | `.timeoutAfter(...)` |
+| `.withTimeout(...)` | `.withTimeout(...)`: unchanged. `timeoutAfter` is a deprecated alias |
 
 Three more, each forced by something being removed from WPILib or the hardware:
 
@@ -279,7 +279,7 @@ Roughly in the order that will save you time.
 1. **Install the 2027 toolchain.** Java 25 and Gradle 9.4.1+. Gradle 8 fails with
    `Unsupported class file major version 69`, which names neither the JDK nor the dependency.
 2. **Add the two `--add-opens` flags.** Everything else can wait; this one stops the robot.
-3. **Rename the five decorators.** A compile error each, so the compiler finds them all for you.
+3. **Rename the four decorators.** A compile error each, so the compiler finds them all for you.
 4. **Change your bus names.** `""` and `"rio"` no longer mean anything. `can_s0` is the default;
    run `CANBusPlanner.suggest()` before you rewire anything.
 5. **Remove PhotonVision** from your vendordeps.

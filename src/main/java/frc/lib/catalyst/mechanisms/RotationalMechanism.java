@@ -484,7 +484,7 @@ public class RotationalMechanism extends CatalystMechanism {
      * toward the stop) until the stator current reaches {@code currentThresholdAmps},
      * then seed the encoder to {@code seedDegrees}, hold there, and mark the
      * mechanism zeroed. Useful when there is no hard-stop limit switch. Bound it
-     * with {@code .timeoutAfter(...)} as a safety net.
+     * with {@code .withTimeout(...)} as a safety net.
      */
     public CatalystCommand homeOnCurrent(double volts, double currentThresholdAmps, double seedDegrees) {
         return run(() -> {

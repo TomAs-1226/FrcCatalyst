@@ -147,6 +147,15 @@ public class AimingSolverVector {
         return reqVhoriz / sin;
     }
 
+    /**
+     * Start building a solver, like {@code AimingSolver.builder()}.
+     *
+     * @since 2.5.0
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
     /** Builder for {@link AimingSolverVector}. */
     public static class Builder {
         private InterpolatingDoubleTreeMap rpsMap;

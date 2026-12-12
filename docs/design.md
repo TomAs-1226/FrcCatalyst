@@ -270,7 +270,7 @@ A list whose items are marked by a crimson rail, as in the release card.
 <div class="cat-rail">
   <div class="cat-rail__item">
     <span class="cat-rail__title">Commands v3</span>
-    <p class="cat-rail__body">Five decorators renamed.</p>
+    <p class="cat-rail__body">Four decorators renamed.</p>
   </div>
 </div>
 ```

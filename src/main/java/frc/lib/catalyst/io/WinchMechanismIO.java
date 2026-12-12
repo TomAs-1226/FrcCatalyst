@@ -3,8 +3,9 @@ package frc.lib.catalyst.io;
 /**
  * Hardware contract for a winch / climbing mechanism.
  *
- * <p>Catalyst v0.3 ships the interface and {@link WinchMechanismInputs}.
- * Default Phoenix 6 / DCMotorSim implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link WinchMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code WinchMechanism}
+ * talks to its motors directly.
  */
 public interface WinchMechanismIO {
 

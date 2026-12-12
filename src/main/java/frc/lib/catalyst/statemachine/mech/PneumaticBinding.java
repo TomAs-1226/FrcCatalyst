@@ -349,7 +349,7 @@ public final class PneumaticBinding implements Actuator<PneumaticGoal> {
      * {@link #validate(PneumaticGoal, Consumer)} has already rejected at build time.
      *
      * <p>This method never throws. A null goal yields a do-nothing command rather than an exception,
-     * because an exception raised here would propagate out of {@code CommandScheduler.run()} and
+     * because an exception raised here would propagate out of {@code Scheduler.run()} and
      * take the entire robot loop down with it.
      *
      * @param goal the goal to pursue

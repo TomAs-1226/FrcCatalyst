@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *     .when(() -> vision.hasGamePieceTarget())          // precondition
  *     .run(() -> drive.driveToDetectedPiece()
  *                     .then(intake.intakeUntilPiece()))
- *     .untilTrue(claw::hasPiece)                             // success
+ *     .until(claw::hasPiece)                            // success
  *     .estimatedSeconds(2.5)
  *     .build();
  * }</pre>
@@ -113,7 +113,7 @@ public final class Action {
         // just the work itself. The composition is guarded: if the factory handed back a command that
         // is already part of another composition — the classic footgun of the run(Command) overload,
         // whose single instance gets composed on the first call — WPILib throws IllegalArgumentException
-        // from registerComposedCommands. That must not escape into CommandScheduler.run() (this is
+        // from registerComposedCommands. That must not escape into Scheduler.run() (this is
         // called from a Commands.defer supplier in Autopilot/Strategist), so it degrades to a no-op
         // instead of taking the robot loop down. Use run(Supplier) for anything invoked more than once.
         try {

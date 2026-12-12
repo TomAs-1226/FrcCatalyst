@@ -43,7 +43,7 @@ import java.util.Map;
  * SuperstructureCoordinator coord = new SuperstructureCoordinator()
  *     .withLinear("elevator", elevator)
  *     .withRotational("arm", arm)
- *     .timeoutAfter(3.0) // 3 second safety timeout
+ *     .withTimeout(3.0) // 3 second safety timeout
  *     .defineState("STOW")
  *         .setLinear("elevator", 0.0)
  *         .setRotational("arm", 0.0)
@@ -190,7 +190,7 @@ public class SuperstructureCoordinator implements frc.lib.catalyst.statemachine.
 
         // Wrap with timeout, telemetry, and entry/exit actions
         return CatalystCommand.of(transition)
-                .timeoutAfter(transitionTimeoutSeconds)
+                .withTimeout(transitionTimeoutSeconds)
                 .beforeStarting(() -> {
                     // Run exit action of current state
                     StateDefinition currentStateDef = states.get(currentState);

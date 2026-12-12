@@ -3,8 +3,9 @@ package frc.lib.catalyst.io;
 /**
  * Hardware contract for a pneumatic actuator (single or double solenoid).
  *
- * <p>Catalyst v0.3 ships the interface and {@link PneumaticMechanismInputs}.
- * Default Single/DoubleSolenoid implementation lands in v0.4.
+ * <p>Catalyst ships the interface and {@link PneumaticMechanismInputs} only. There is no default
+ * implementation, and no stock mechanism accepts this interface yet: {@code PneumaticMechanism}
+ * talks to its motors directly.
  */
 public interface PneumaticMechanismIO {
 
