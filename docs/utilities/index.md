@@ -222,6 +222,30 @@ stallDetector.reset();
 boolean state = stallDetector.get();
 ```
 
+## Hysteresis
+
+A Schmitt trigger for a noisy analog value. The output turns on when the value rises to or above an upper threshold, turns off when it falls to or below a lower threshold, and keeps its state in between, so a reading that hovers around one threshold does not make the output chatter. Each direction can also require the change to last for a debounce time before the output switches:
+
+```java
+// A piece is present above 25 A of stator current, and gone again below 10 A
+Hysteresis hasPiece = new Hysteresis(25.0, 10.0);
+
+// In periodic (timed by the robot clock):
+boolean present = hasPiece.update(motor.getStatorCurrent());
+
+// A spike must last 0.1 s, and a dip 0.2 s, before the output switches
+Hysteresis debounced = new Hysteresis(25.0, 10.0, 0.1, 0.2);
+
+// With an explicit time, for tests and replays:
+boolean presentAt = debounced.update(current, nowSeconds);
+
+// Manual control
+debounced.reset();             // output off, any pending change forgotten
+boolean state = debounced.get();
+```
+
+Where `TimedBoolean` debounces a condition you have already turned into a boolean, `Hysteresis` makes that boolean from the analog value itself, with a dead band in the middle.
+
 ---
 
 ## HealthCheck + HealthMonitor

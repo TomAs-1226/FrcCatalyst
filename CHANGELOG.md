@@ -14,6 +14,14 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Added
 
+- **`Hysteresis`, a Schmitt trigger for noisy analog values** (`frc.lib.catalyst.util`). Several
+  classes (`IntentCore`, `SharedControl`, `PieceSignal`, `TargetSelector`) carry their own
+  two-threshold checks; robot code had no general one. The output turns on at or above an upper
+  threshold, off at or below a lower one, and holds in between. Each direction can require a debounce
+  time, timed from when that change began, so a value that jumps straight across the band right after
+  a switch still waits its full debounce. Time is an explicit input (with a robot-clock overload) and
+  `reset()` clears it. Covered by 13 unit tests; not run on a robot.
+
 - **Five small additions for calls agents (and people) reached for and did not find.**
   `CatalystMotor.setBrakeMode(boolean)` switches the motor and its followers between brake and coast
   after construction; it writes configuration and blocks, so call it on a change, never every loop,
