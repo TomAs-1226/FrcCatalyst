@@ -136,6 +136,8 @@ elevator.bindRumble(events, elevator.atPositionTrigger(1.1, 0.01),
 
 Record a lead driver's path, then replay it as a faint ghost a new
 driver can practice against on the field view in AdvantageScope.
+GhostReplay shows a drive for practice; [Catalyst Ghost]({% link advanced/ghost.md %}) (Horizon, 2.5.0, not
+released) drives it, running a recorded drive as the autonomous.
 
 ```java
 GhostReplay ghost = new GhostReplay(swerve::getPose);

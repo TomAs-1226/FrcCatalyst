@@ -34,6 +34,7 @@ Horizon is the 2.x line carried on, not a fork: **it only adds**. No class, meth
 | **Run reports** | Every run leaves a JSON report of bugs, loop timing and opmodes, with a reader script | [Run Reports]({% link advanced/run-reports.md %}) |
 | **Catalyst React** | Reflexes: the robot answers heat, brownout, stale sensors and lost pieces by itself | [Catalyst React]({% link advanced/react.md %}) |
 | **Pick and place** | Collision-free reach, scoring-target selection, possession sensing, and scoring as one command | [Pick and Place]({% link advanced/pick-and-place.md %}) |
+| **Catalyst Ghost** | Drive once in simulation or on a practice field, and run that drive as the autonomous, with every action where the driver did it | [Catalyst Ghost]({% link advanced/ghost.md %}) |
 | **NetworkTables** | Possession, reflexes, faults and loop timing published under `/Catalyst/`, with a checked contract | [below](#what-horizon-publishes-on-networktables) |
 | **Systemcore agent 2.1.0** | Match logs and run reports served to the Catalyst Linux handheld | [Systemcore]({% link advanced/systemcore.md %}) |
 | **Robot bundle** | Build and publish a robot program from any machine with Gradle, for Catalyst Code to deploy | [Systemcore]({% link advanced/systemcore.md %}#building-the-robot-without-gradlerios-deploy-the-robot-bundle) |
@@ -130,6 +131,31 @@ Four pieces that fit together, each usable alone:
   `SCORED`, `NO_PIECE`, `NO_TARGET`, `JAMMED` or `TIMED_OUT`, each with a reason.
 
 [Pick and Place]({% link advanced/pick-and-place.md %}).
+
+## Catalyst Ghost
+
+Drive the robot once, in simulation or on a practice field, and run that drive as the autonomous. The
+driver's buttons run actions through the ghost, so the recording says where each one was done; on replay the
+path and the actions share one clock that waits for the robot, so a shove or a slow climb over the bump
+delays the route instead of losing it. The drive is slowed to the robot's acceleration limit and never sped
+up, and a shot can wait for the flywheel, a game piece and the lineup, or be skipped and reported if they
+never come.
+
+```java
+CatalystGhost ghost = CatalystGhost.on(swerve)
+        .acceleration(6.0)
+        .action("intake", intake.run())
+        .action("shoot", shooter.feed(), shot -> shot
+                .onlyIf("has a piece", intake::hasPiece)
+                .whenReady("shooter at speed", shooter::atSpeed)
+                .mustFinish())
+        .build();
+driver.start().toggleOnTrue(ghost.record("trench left"));   // press, drive, press
+ghost.addTo(autoSelector);                                  // every saved drive is an auto
+```
+
+Original idea: Louis Sheng, FRC team 5805. Desktop tests only; it has never run on a robot, and it is only
+as accurate as the robot's pose. [Catalyst Ghost]({% link advanced/ghost.md %}).
 
 ## What Horizon publishes on NetworkTables
 

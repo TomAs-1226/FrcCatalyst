@@ -146,6 +146,10 @@ Command auto = BehaviorEngine.sequence("Reactive3Piece")
 Generate this skeleton in the [Auto Builder](../tools/auto/) — its command
 templates map one-to-one onto the tools above.
 
+{: .note }
+A route does not have to be drawn: [Catalyst Ghost]({% link advanced/ghost.md %}) runs a drive recorded in
+simulation or on a practice field as the autonomous (Horizon, 2.5.0, not released).
+
 ### Rules of thumb
 
 - **PathPlanner plans the gross route.** Don't try to encode chasing into a

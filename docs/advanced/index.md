@@ -56,6 +56,10 @@ All of it is covered by desktop tests and none of it has run on a robot.
   (`ReachPlanner`, and `ReachGroup` inside a `Superstructure`), scoring-target selection with hysteresis,
   scoring as one command (`Scorer`, `PlacementCommands.score`), and possession sensing and handoff, with
   `PossessionCore.publishAs` publishing what a mechanism holds.
+- **[Catalyst Ghost]({% link advanced/ghost.md %})**: drive the robot once in simulation or on a practice
+  field, and run that drive as the autonomous: the same curve, the same lineup, and every action where the
+  driver did it, slowed to what the robot can do and waiting for it when it falls behind. Original idea:
+  Louis Sheng, FRC team 5805.
 - **[Catalyst Core]({% link advanced/catalyst-core.md %})**: the loop kernel, which reads each device once
   per loop.
 - **[Fault Isolation]({% link advanced/fault-isolation.md %})**: one part of the program throwing does not

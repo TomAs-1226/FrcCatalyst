@@ -270,6 +270,11 @@ dependencies {
     // one actually missing.
     nativeDesktop "org.wpilib.datalog:datalog-cpp:${wpilibVersion}:${desktopClassifier}@zip"
 
+    // wpimath links against these two from alpha-7. Without them the first matrix exponential in a
+    // simulation - Phoenix's swerve sim takes one every update - ends the test JVM.
+    nativeDesktop "org.wpilib.telemetry:telemetry-cpp:${wpilibVersion}:${desktopClassifier}@zip"
+    nativeDesktop "org.wpilib.tunables:tunables-cpp:${wpilibVersion}:${desktopClassifier}@zip"
+
     // Phoenix's desktop simulation natives.
     //
     // Without these, constructing any Catalyst mechanism *terminates the JVM*. Phoenix's loader

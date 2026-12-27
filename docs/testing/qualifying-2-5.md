@@ -144,6 +144,33 @@ GradleRIO 2027 ships only in the WPILib installer.
 | A robot project from the WPILib 2027 installer applies the plugin and runs `catalystBundle` | `build/catalyst-bundle/bundle.json` lists every file with its SHA-256 |
 | The bundle deployed and run | The robot program starts and behaves as the GradleRIO deploy of the same commit does |
 
+## 11. Catalyst Ghost
+
+Original idea: Louis Sheng, FRC team 5805. [Catalyst Ghost]({% link advanced/ghost.md %}) has only run against a
+simulated drivetrain. Make every recording in the simulation, deploy it, and run it on the practice field with
+vision on unless a row says otherwise. Run each rehearsal first in the simulation and read `lastResult()` there.
+Read the answer at `/Catalyst/CatalystGhost/` (`Finished`, `State`, `WaitingFor`, `Status`, `ErrorMeters`) and
+`ghost.lastResult()`.
+
+| Check | Passes when | Read it at |
+|---|---|---|
+| A straight drive of 3 m, ten times | Ends within 0.05 m and 3 degrees of the recorded end, `Finished` true each time | `lastResult().finalError()`; a tape measure |
+| A full drive with its actions (intake, spin up, shoot) | Every action starts where the driver did it, within about 0.2 m; `ran()` lists them all in order; `Finished` true | `lastResult()`; eyes |
+| Shoved sideways mid-run, then released | The robot returns to the route and still does every action; `State` shows `WAITING_FOR_ROBOT` while it is held back; `Finished` true | `State`; `lastResult().worstError()` |
+| Held still for over 1.5 s while 0.5 m off the route | The run ends `STUCK` and reports where; the drive is stopped | `State`; `lastResult().problems()` |
+| Over the bump, without vision | Note where it ends: wheel slip makes the pose wrong, and this is the number that decides whether the drive is usable without vision | tape measure against the recorded end |
+| Over the bump, with vision | Ends nearer the recorded end than without it; the shot is lined up with `facing` or `liningUpWith` | tape measure; `lastResult().finalError()` |
+| Shooter held below speed | The shot is not fired and the robot waits where it was recorded; after the patience (2 s unless set) the shot is skipped, not forced, and the run is not finished | `WaitingFor`; `lastResult().problems()` |
+| No game piece in the robot | The shot with `onlyIf("has a piece", ...)` is skipped and the rest of the route is driven; the run is not finished | `lastResult().problems()` |
+| Placed 1 m from where the drive began | The robot does not move; the result says how far it was from the start | `lastResult().problems()` |
+| Placed 0.3 m and 10 degrees off, inside the default tolerance | It runs and the correction brings it onto the route | `ErrorMeters`; `lastResult()` |
+| The same drive on the Red Alliance, and `autoMirrored` on each | Red drives the flipped route from `startOf(name)`; mirrored drives left for right with the same actions | eyes; the field view |
+| Cancel the autonomous mid-run | The drive stops at once and every action it started is cancelled | eyes |
+| A drive recorded in the simulation, deployed, selected as `Ghost: <name>` | It is in the selector and `check(name)` reports nothing | the selector; the Driver Station messages |
+
+Set `acceleration(...)` from what the robot holds on a tired battery, and the gains from these runs. The defaults
+(6 m/s^2, and gains of 4 and 5) are a starting point.
+
 ## When every check has passed
 
 Remove the "not released" and "not run on a robot" warnings from the 2.5.0 pages, replacing each with what was

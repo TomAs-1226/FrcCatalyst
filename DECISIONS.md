@@ -35,7 +35,7 @@ Checked against `next/2.x-major` at `2aaf958`.
 
 | Report | What the code does |
 |---|---|
-| `driveFieldCentric` / `driveFieldAbsolute` ignore `setSpeedMultiplier` | Both apply the multiplier. |
+| `driveFieldCentric` / `driveFieldAbsolute` ignore `setSpeedMultiplier` | They do, on purpose: they take a velocity in m/s and send that velocity. The multiplier scales a driver's sticks, so the teleop command factories (`fieldCentricDrive`, `headingLockDrive`, ...) apply it. Scaling the raw methods would slow an autonomous because a teleop flag was left set. (Corrected 2026-12-15: this entry first said both methods apply it.) |
 | `ChaseCore`: a NaN rate can slip through | A non-finite `value` is rejected before ranking decides anything, and a NaN or non-positive `seconds` ranks on value alone, so `rate()` is never NaN for a target that can be chosen. |
 | `ChaseCore`: an error string says "in NaNs" | No such string in the source. The reason string prints `seconds` with `%.1f`, so an unknown time reads `NaNs`; left as it is. |
 | `getDrivetrain` returns `CommonTalon`, which needs a cast | `SwerveSubsystem.getDrivetrain()` returns CTRE's `SwerveDrivetrain`. The cast is on CTRE's own generic module API, which Catalyst does not wrap. |

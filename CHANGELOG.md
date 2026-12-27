@@ -14,6 +14,21 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
 
 ### Added
 
+- **Catalyst Ghost** (`frc.lib.catalyst.ghost`): drive the robot once, in simulation or on a practice
+  field, and run that drive as the autonomous. Original idea: Louis Sheng, FRC team 5805. The driver's buttons
+  run actions through `CatalystGhost.button(...)`, `record(name)` saves the drive as
+  `src/main/deploy/ghosts/<name>.ghost`, and `addTo(autoSelector)` offers every saved drive as `Ghost: <name>`;
+  `auto(name)` turns it around on the Red Alliance and `autoMirrored(name)` runs it left for right. Path and
+  actions share one clock that waits for the robot, so a shove or a slow climb over the bump delays the route
+  and an action still starts where the driver did it. The drive is slowed to the robot's acceleration limit
+  (6 m/s^2 unless set) and never sped up. A shot can carry `onlyIf`, `whenReady`, `aligned`, `facing`,
+  `liningUpWith`, `mustFinish` and `patience`; a condition that is not met skips the action and reports it, and
+  `lastResult()` says `finished` only when the robot reached the end and every recorded action ran. An action
+  that needs the drivetrain is refused when it is registered. A bad recording is not saved and the old drive
+  is kept as `<name>.ghost.bak`. Catalyst Sim (MO) writes the same file from its F8 key, and
+  `CatalystSimGhostTest` runs one. Covered by desktop tests (`CatalystGhostTest`, `GhostPlanTest`); it has never
+  run on a robot, and it is only as accurate as the robot's pose.
+
 - **`Hysteresis`, a Schmitt trigger for noisy analog values** (`frc.lib.catalyst.util`). Several
   classes (`IntentCore`, `SharedControl`, `PieceSignal`, `TargetSelector`) carry their own
   two-threshold checks; robot code had no general one. The output turns on at or above an upper
