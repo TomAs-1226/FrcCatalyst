@@ -29,6 +29,14 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   `CatalystSimGhostTest` runs one. Covered by desktop tests (`CatalystGhostTest`, `GhostPlanTest`); it has never
   run on a robot, and it is only as accurate as the robot's pose.
 
+- **Catalyst Ghost: Arc assist** (`CatalystGhost.Builder.arcAssist()`, `frc.lib.catalyst.ghost.ArcAssist`).
+  *Added 2026-12-27 for the Catalyst Arc (CatalystLinux 1.7.0).* The ghost drives by a Catalyst Arc's fused pose
+  (gyro, vision and the Arc's optical-flow sensor, from `ghostd run` under `/Catalyst/Ghost/Rebuilt/`) while the
+  Arc's `Health` beat is fresh and it is sure of itself, and by the robot's own pose, from the last good
+  correction, when it is not: an Arc that dies mid-match slows correction but never stops the autonomous.
+  Corrections slew at most 1 m/s and 90°/s; a reading more than 1.5 m off is refused. Desktop tests only
+  (`ArcAssistTest`, and two runs in `CatalystGhostTest`); not yet run on a robot.
+
 - **`Hysteresis`, a Schmitt trigger for noisy analog values** (`frc.lib.catalyst.util`). Several
   classes (`IntentCore`, `SharedControl`, `PieceSignal`, `TargetSelector`) carry their own
   two-threshold checks; robot code had no general one. The output turns on at or above an upper

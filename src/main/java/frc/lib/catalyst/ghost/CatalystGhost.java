@@ -99,7 +99,10 @@ public final class CatalystGhost {
     }
 
     private final Mechanism mechanism;
+    /** The pose driven by: the robot's own, or the Arc assist over it. */
     private final Supplier<Pose2d> pose;
+    /** ARC ASSIST (2026-12-27): set when the builder asked for it. */
+    private final ArcAssist arc;
     private final FieldDrive drive;
     private final GhostLimits limits;
     private final double translationKp;
@@ -116,7 +119,11 @@ public final class CatalystGhost {
 
     private CatalystGhost(Builder b) {
         this.mechanism = b.mechanism;
-        this.pose = b.pose;
+        // ARC ASSIST (2026-12-27): the Arc corrects the robot's pose while it is alive.
+        this.arc = b.arcBase == null ? null : ArcAssist.over(b.pose,
+                b.arcNt != null ? b.arcNt : org.wpilib.networktables.NetworkTableInstance.getDefault(),
+                b.arcBase, b.clock);
+        this.pose = arc != null ? arc : b.pose;
         this.drive = b.drive;
         this.limits = new GhostLimits(b.maxSpeed, b.acceleration, b.maxAngularSpeed);
         this.translationKp = b.translationKp;
@@ -362,6 +369,14 @@ public final class CatalystGhost {
         }
     }
 
+    /**
+     * ARC ASSIST (2026-12-27): the Arc assist, when {@link Builder#arcAssist()} asked for one, to show
+     * on a dashboard whether the ghost is on the Arc's pose or the robot's own.
+     */
+    public Optional<ArcAssist> arcAssist() {
+        return Optional.ofNullable(arc);
+    }
+
     /** How the last run went, or empty before the first. */
     public Optional<GhostResult> lastResult() {
         return Optional.ofNullable(lastResult);
@@ -474,6 +489,8 @@ public final class CatalystGhost {
         private double startDegrees = 20;
         private Path directory;
         private DoubleSupplier clock = Timer::getTimestamp;
+        private String arcBase;
+        private org.wpilib.networktables.NetworkTableInstance arcNt;
 
         private Builder(Mechanism mechanism, Supplier<Pose2d> pose, FieldDrive drive, double maxSpeed,
                         double maxAngularSpeed) {
@@ -545,6 +562,25 @@ public final class CatalystGhost {
         /** Where drives are saved, in place of {@code ghosts/} in the deploy directory. */
         public Builder directory(Path directory) {
             this.directory = directory;
+            return this;
+        }
+
+        /**
+         * ARC ASSIST (2026-12-27): drive by a Catalyst Arc's fused pose while the Arc is alive and sure
+         * of itself, and by the robot's own pose (from the last good correction) when it is not, so
+         * a dead Arc slows correction but never stops the ghost. Needs {@code ghostd run} on the Arc.
+         * See {@link ArcAssist}.
+         */
+        public Builder arcAssist() {
+            this.arcBase = ArcAssist.DEFAULT_BASE;
+            this.arcNt = null;
+            return this;
+        }
+
+        /** As {@link #arcAssist()}, with the Arc's topics under {@code base} on {@code nt}. */
+        public Builder arcAssist(org.wpilib.networktables.NetworkTableInstance nt, String base) {
+            this.arcBase = Objects.requireNonNull(base);
+            this.arcNt = Objects.requireNonNull(nt);
             return this;
         }
 

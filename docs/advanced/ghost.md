@@ -238,6 +238,47 @@ A problem is also sent to the Driver Station as a warning beginning `[CatalystGh
 autonomous, or it uses an action this program does not have. It is also run, with the problems sent as warnings,
 for every drive `addTo` offers and for each recording as it is saved.
 
+## With a Catalyst Arc: Arc assist
+
+> **Added 2026-12-27 for the Catalyst Arc (CatalystLinux 1.7.0).** Desktop-tested only; not yet run on a robot.
+
+The Systemcore runs the ghost. A Catalyst Arc is an extra sensor board: it fuses the robot's gyro and vision
+pose with its own optical-flow sensor, which reads the carpet and does not slip like a wheel. With
+`.arcAssist()`, the ghost drives by the Arc's pose while the Arc is alive, and by the robot's own pose when
+it is not:
+
+```java
+CatalystGhost ghost = CatalystGhost.on(swerve)
+        .arcAssist()
+        .action("Intake", intake.run())
+        .build();
+```
+
+On the Arc, `ghostd run --rio 10.TE.AM.2` publishes `Pose`, `State` and `Health` under
+`/Catalyst/Ghost/Rebuilt/` every cycle (the Arc's `catalyst-ghostd` service does this once
+`/data/catalyst/ghostd.conf` has `ENABLED=yes` and the robot's address).
+
+**If the Arc dies, the ghost carries on.** The pose the ghost drives by is always the robot's own pose plus a
+correction:
+
+- **Arc alive and sure** (a new `Health` beat within 0.3 s, `ok`, position sigma at most 0.3 m and heading
+  sigma at most 5°, state not `STOPPED`): the correction moves the pose to the Arc's, at most 1 m/s and 90°/s,
+  so switching never makes the pose jump. The first fix is taken at once.
+- **Arc gone or unsure** (unplugged, rebooting, burnt out mid-match): the correction is held where it was, and
+  the ghost carries on with the robot's own odometry from the last good fix. Correcting a shove or wheel slip
+  is then only as good as odometry and vision on the Systemcore, but the autonomous does not stop. A
+  Driver Station warning says `[CatalystGhost] Arc lost`.
+- **Arc back**: it is used again.
+- An Arc pose more than 1.5 m from the pose in use is refused and counted, so a confused Arc cannot drag the
+  robot across the field.
+
+Published under `/Catalyst/CatalystGhost/Arc/`: `Mode` (`WAITING`, `ARC` or `FALLBACK`), `Correction`
+(`[dx m, dy m, dθ deg]`) and `Rejected`. `ghost.arcAssist()` returns the assist for a dashboard.
+`.arcAssist(nt, base)` reads another NetworkTables instance or topic base.
+
+Covered by desktop tests: `ArcAssistTest` and, in `CatalystGhostTest`, a robot whose wheels slip by 15% that
+finishes within 0.1 m with the Arc alive, and still finishes when the Arc dies 2 s into the run.
+
 ## Red alliance, and autoMirrored
 
 A saved drive is in the Blue Alliance frame whichever alliance it was recorded on, so one recording serves both:

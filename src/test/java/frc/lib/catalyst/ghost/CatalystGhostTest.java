@@ -11,6 +11,10 @@ import org.wpilib.command3.Scheduler;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.networktables.DoubleArrayPublisher;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringPublisher;
+import org.wpilib.networktables.StructPublisher;
 import org.wpilib.simulation.DriverStationSim;
 
 import java.nio.file.Files;
@@ -364,5 +368,85 @@ class CatalystGhostTest {
         assertThrows(IllegalArgumentException.class, () -> b.action("aim", Commands.run(() -> {}, drive)));
         assertThrows(IllegalArgumentException.class, () -> ghost.button("climb"));
         assertThrows(IllegalArgumentException.class, () -> ghost.record("../escape"));
+    }
+
+    // ------------------------------------------------ ARC ASSIST (2026-12-27)
+
+    /**
+     * Runs the recorded drive on a robot whose wheels slip (odometry sees 85% of the travel), with an
+     * Arc publishing the true pose until {@code arcDiesAfter} seconds into the run.
+     */
+    private GhostResult runWithArc(double arcDiesAfter) {
+        NetworkTableInstance nt = NetworkTableInstance.create();
+        try (StructPublisher<Pose2d> arcPose = nt.getStructTopic("/Arc/Pose", Pose2d.struct).publish();
+             DoubleArrayPublisher arcHealth = nt.getDoubleArrayTopic("/Arc/Health").publish();
+             StringPublisher arcState = nt.getStringTopic("/Arc/State").publish()) {
+            CatalystGhost assisted = CatalystGhost.on(drive,
+                            () -> new Pose2d(1 + 0.85 * (x - 1), 2 + 0.85 * (y - 2), new Rotation2d(h)),
+                            (a, b, c) -> {
+                                wantX = a;
+                                wantY = b;
+                                wantOmega = c;
+                            }, 4.5, 10)
+                    .clock(() -> now)
+                    .directory(dir)
+                    .arcAssist(nt, "/Arc")
+                    .action("intake", Commands.startEnd(() -> note("intake on"), () -> note("intake off"), intake))
+                    .action("shoot", Commands.of("shot", co -> note("shot"), shooter))
+                    .build();
+            double began = now;
+            double[] beat = {0};
+            Runnable arc = () -> {
+                if (now - began < arcDiesAfter) {
+                    arcPose.set(pose());
+                    arcHealth.set(new double[] {++beat[0], 1, 0.03, 0.5});
+                    arcState.set("TRACKING");
+                }
+            };
+            Command auto = assisted.auto("test");
+            arc.run();
+            Scheduler.getDefault().schedule(auto);
+            for (double t = 0; t < 25 && (t < 0.1 || Scheduler.getDefault().isScheduledOrRunning(auto)); t += DT) {
+                arc.run();
+                loop();
+            }
+            Scheduler.getDefault().cancel(auto);
+            loop();
+            lastAssist = assisted.arcAssist().orElseThrow();
+            return assisted.lastResult().orElseThrow();
+        } finally {
+            nt.close();
+        }
+    }
+
+    private ArcAssist lastAssist;
+
+    @Test
+    void withTheArcAliveSlippingWheelsDoNotMoveTheEnd() {
+        driveAndRecord();
+        Pose2d end = pose();
+        backToStart();
+
+        GhostResult result = runWithArc(Double.POSITIVE_INFINITY);
+
+        assertTrue(result.finished(), result.summary());
+        assertEquals(ArcAssist.Mode.ARC, lastAssist.mode());
+        assertEquals(end.getX(), x, 0.1);
+        assertEquals(end.getY(), y, 0.1);
+    }
+
+    @Test
+    void whenTheArcDiesMidRunTheGhostStillFinishesOnTheRobotsOwnPose() {
+        driveAndRecord();
+        Pose2d end = pose();
+        backToStart();
+
+        GhostResult result = runWithArc(2.0);
+
+        assertTrue(result.finished(), "a dead Arc must not stop the auto: " + result.summary());
+        assertEquals(ArcAssist.Mode.FALLBACK, lastAssist.mode());
+        // Worse than with the Arc (odometry slips from 2 s on), but it gets there.
+        assertTrue(Math.hypot(end.getX() - x, end.getY() - y) < 0.8,
+                String.format("ended (%.2f, %.2f), recorded end (%.2f, %.2f)", x, y, end.getX(), end.getY()));
     }
 }
