@@ -75,6 +75,8 @@ public final class CatalystGhost {
 
     private static final String EXTENSION = ".ghost";
     private static final String LOG = "CatalystGhost/";
+    /** RECOVERY (2026-12-27): poses published for the short route back. */
+    private static final int REJOIN_POINTS = 20;
 
     private record Registered(Command command, GhostRule rule) {}
 
@@ -113,6 +115,8 @@ public final class CatalystGhost {
     private final Path directory;
     private final DoubleSupplier clock;
     private final Map<String, Registered> actions;
+    /** RECOVERY (2026-12-27): what a hit is answered with. */
+    private final GhostRecovery recovery;
 
     private Recording recording;
     private GhostResult lastResult;
@@ -135,6 +139,7 @@ public final class CatalystGhost {
                 : Filesystem.getDeployDirectory().toPath().resolve("ghosts");
         this.clock = b.clock;
         this.actions = new LinkedHashMap<>(b.actions);
+        this.recovery = b.recovery;
     }
 
     /** For a swerve drive, with its speeds taken from it. */
@@ -294,7 +299,9 @@ public final class CatalystGhost {
                 return;
             }
             CatalystLog.log(LOG + "Route", Pose2d.struct, plan.route(100));
-            active[0] = new GhostPlayback(plan, limits, translationKp, headingKp, rules());
+            // RECOVERY (2026-12-27): the playback answers a hit as the builder chose.
+            CatalystLog.log(LOG + "Recovery", recovery.name());
+            active[0] = new GhostPlayback(plan, limits, translationKp, headingKp, rules(), recovery);
             follow(co, active[0]);
         }, mechanism).finallyDo(interrupted -> {
             drive.drive(0, 0, 0);
@@ -335,6 +342,9 @@ public final class CatalystGhost {
             CatalystLog.log(LOG + "Clock", playback.clock());
             CatalystLog.log(LOG + "State", out.status().name());
             CatalystLog.log(LOG + "WaitingFor", out.why());
+            // RECOVERY (2026-12-27): how many short routes back so far, and the one being driven.
+            CatalystLog.log(LOG + "Replans", (long) playback.replans());
+            CatalystLog.log(LOG + "Rejoin", Pose2d.struct, playback.rejoinRoute(REJOIN_POINTS));
             if (out.status() == GhostPlayback.Status.DONE || out.status() == GhostPlayback.Status.STUCK) {
                 return;
             }
@@ -375,6 +385,11 @@ public final class CatalystGhost {
      */
     public Optional<ArcAssist> arcAssist() {
         return Optional.ofNullable(arc);
+    }
+
+    /** RECOVERY (2026-12-27): what a hit is answered with, as {@link Builder#recovery} set it. */
+    public GhostRecovery recovery() {
+        return recovery;
     }
 
     /** How the last run went, or empty before the first. */
@@ -491,6 +506,7 @@ public final class CatalystGhost {
         private DoubleSupplier clock = Timer::getTimestamp;
         private String arcBase;
         private org.wpilib.networktables.NetworkTableInstance arcNt;
+        private GhostRecovery recovery = GhostRecovery.RETURN;
 
         private Builder(Mechanism mechanism, Supplier<Pose2d> pose, FieldDrive drive, double maxSpeed,
                         double maxAngularSpeed) {
@@ -581,6 +597,17 @@ public final class CatalystGhost {
         public Builder arcAssist(org.wpilib.networktables.NetworkTableInstance nt, String base) {
             this.arcBase = Objects.requireNonNull(base);
             this.arcNt = Objects.requireNonNull(nt);
+            return this;
+        }
+
+        /**
+         * RECOVERY (2026-12-27): what to do when the robot is knocked off its route.
+         * {@link GhostRecovery#RETURN}, unless set, drives back to where it was knocked off;
+         * {@link GhostRecovery#REPLAN} plans a short way to a point further along when that is clearly
+         * sooner, never past the next action.
+         */
+        public Builder recovery(GhostRecovery recovery) {
+            this.recovery = Objects.requireNonNull(recovery);
             return this;
         }
 

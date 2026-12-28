@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -19,6 +20,11 @@ import java.util.function.Predicate;
  * caught up, so the whole route is driven and an action happens where the driver did it. Every wait
  * has an end: an action that never becomes ready is skipped and reported, and a robot that stays
  * stuck ends the run.
+ *
+ * <p>RECOVERY (2026-12-27): with {@link GhostRecovery#REPLAN}, a robot knocked ahead of or beside where
+ * it should be may instead be sent on a short new route ({@link GhostRejoin}) to a point further
+ * along, never past the next action. The clock waits where it was knocked off while it drives that
+ * route, and jumps to the rejoin point when it gets there.
  *
  * @since 2.5.0
  */
@@ -55,9 +61,18 @@ public final class GhostPlayback {
     /** How fast a live correction is applied, metres and radians per second. */
     private static final double CORRECTION_SPEED = 1.0;
     private static final double CORRECTION_TURN = Math.toRadians(90);
+    /**
+     * RECOVERY (2026-12-27): with {@link GhostRecovery#REPLAN}, a robot this far ahead of or beside its
+     * target, or beside its short route back, metres, has been knocked off it. Being behind is not
+     * being knocked off: that is what the clock waits for.
+     */
+    static final double KNOCKED_AT = 0.30;
 
-    /** How a run stands. */
-    public enum Status { RUNNING, WAITING_FOR_ROBOT, WAITING_FOR_ACTION, DONE, STUCK }
+    /**
+     * How a run stands. RECOVERY (2026-12-27): {@code REJOINING} is on a short new route back to the
+     * plan after a hit, with {@link GhostRecovery#REPLAN}.
+     */
+    public enum Status { RUNNING, WAITING_FOR_ROBOT, WAITING_FOR_ACTION, DONE, STUCK, REJOINING }
 
     /**
      * What to do this loop. Velocities are in the field frame.
@@ -101,18 +116,43 @@ public final class GhostPlayback {
     private double offsetHeading = 0;
     private boolean ended = false;
 
+    // RECOVERY (2026-12-27): what a hit is answered with, and the short route back being driven, if any.
+    private final GhostRecovery recovery;
+    private GhostRejoin rejoin;
+    /** Seconds into {@link #rejoin}. */
+    private double rejoinClock = 0;
+    private int replans = 0;
+    /** The last command, field frame: a short route back starts from it, so the command never jumps. */
+    private double lastVx = 0;
+    private double lastVy = 0;
+    private double lastOmega = 0;
+
     /**
+     * Returns to the route after a hit ({@link GhostRecovery#RETURN}).
+     *
      * @param translationKp metres per second of correction per metre of error
      * @param headingKp     radians per second of correction per radian of error
      * @param rules         by action name; an action without one starts as soon as the robot is there
      */
     public GhostPlayback(GhostPlan plan, GhostLimits limits, double translationKp, double headingKp,
                          Map<String, GhostRule> rules) {
+        this(plan, limits, translationKp, headingKp, rules, GhostRecovery.RETURN);
+    }
+
+    /**
+     * RECOVERY (2026-12-27): as {@link #GhostPlayback(GhostPlan, GhostLimits, double, double, Map)}, with
+     * what a hit is answered with.
+     *
+     * @param recovery what to do when the robot is knocked off its route
+     */
+    public GhostPlayback(GhostPlan plan, GhostLimits limits, double translationKp, double headingKp,
+                         Map<String, GhostRule> rules, GhostRecovery recovery) {
         this.plan = plan;
         this.limits = limits;
         this.translationKp = translationKp;
         this.headingKp = headingKp;
         this.rules = Map.copyOf(rules);
+        this.recovery = Objects.requireNonNull(recovery);
         int n = plan.actions().size();
         this.stage = new Stage[n];
         Arrays.fill(stage, Stage.PENDING);
@@ -158,6 +198,15 @@ public final class GhostPlayback {
      * @param running whether a named action is still running
      */
     public Output step(double dt, Pose2d pose, Predicate<String> running) {
+        Output out = advance(dt, pose, running);
+        // RECOVERY (2026-12-27): kept, because a short route back starts from it.
+        lastVx = out.vx();
+        lastVy = out.vy();
+        lastOmega = out.omega();
+        return out;
+    }
+
+    private Output advance(double dt, Pose2d pose, Predicate<String> running) {
         elapsed += dt;
         Pose2d before = target(plan.at(clock).pose());
         double behind = before.getTranslation().getDistance(pose.getTranslation());
@@ -226,6 +275,17 @@ public final class GhostPlayback {
             }
         }
 
+        // RECOVERY (2026-12-27): with REPLAN, a hit may be answered with a short route to a point further
+        // along. While the robot drives it, the clock waits where the robot was knocked off. Nothing
+        // above can start, stop or hold while it does: the route ends before the next action is due and
+        // before a running one ends.
+        if (recovery == GhostRecovery.REPLAN) {
+            recover(pose, before, hold != null || over);
+        }
+        if (rejoin != null) {
+            return driveRejoin(dt, pose, starts, stops);
+        }
+
         double follow = Math.clamp((STOP_AT - behind) / (STOP_AT - SLOW_AT), 0.0, 1.0);
         double wanted = hold != null ? 0 : follow;
         rate += Math.clamp(wanted - rate, -CLOCK_SLEW * dt, CLOCK_SLEW * dt);
@@ -260,6 +320,18 @@ public final class GhostPlayback {
             }
         }
 
+        Status status = hold != null ? Status.WAITING_FOR_ACTION
+                : follow < 0.5 ? Status.WAITING_FOR_ROBOT : Status.RUNNING;
+        // RECOVERY (2026-12-27): the command is worked out in drive(), shared with the short route back.
+        return drive(state, ex, ey, eh, starts, stops, target, status, hold == null ? "" : hold);
+    }
+
+    /**
+     * The state's velocity at the clock's rate, plus a correction for the error, within the top speeds.
+     * RECOVERY (2026-12-27): taken out of step(), unchanged, for the short route back to use too.
+     */
+    private Output drive(GhostPlan.State state, double ex, double ey, double eh, List<String> starts,
+                         List<String> stops, Pose2d target, Status status, String why) {
         double vx = rate * state.vx() + translationKp * ex;
         double vy = rate * state.vy() + translationKp * ey;
         double speed = Math.hypot(vx, vy);
@@ -269,10 +341,148 @@ public final class GhostPlayback {
         }
         double omega = Math.clamp(rate * state.omega() + headingKp * eh,
                 -limits.maxAngularSpeed(), limits.maxAngularSpeed());
-        Status status = hold != null ? Status.WAITING_FOR_ACTION
-                : follow < 0.5 ? Status.WAITING_FOR_ROBOT : Status.RUNNING;
-        return new Output(vx, vy, omega, starts, stops, target, last, status, hold == null ? "" : hold);
+        return new Output(vx, vy, omega, starts, stops, target, last, status, why);
     }
+
+    // ---------------------------------------------------------------- RECOVERY (2026-12-27)
+
+    /**
+     * Start, keep, replace or drop the short route back. One is never planned from a pose that is not a
+     * number, and one being driven is dropped for it, leaving the robot to return as with
+     * {@link GhostRecovery#RETURN}.
+     *
+     * @param target  where the robot should be on the plan
+     * @param holding whether the plan is held for an action, or over: no time to skip then
+     */
+    private void recover(Pose2d pose, Pose2d target, boolean holding) {
+        if (!finite(pose)) {
+            rejoin = null;
+            return;
+        }
+        if (rejoin == null) {
+            if (!holding && knockedOff(pose, target)) {
+                replan(pose);
+            }
+            return;
+        }
+        GhostRejoin.Nearest near = rejoin.nearest(pose, rejoinClock);
+        if (near.meters() >= KNOCKED_AT) {
+            // Knocked off the short route too: plan again from here, or return.
+            replan(pose);
+        } else {
+            // A push along the route carried it ahead: no reason to drive back for that.
+            rejoinClock = Math.max(rejoinClock, near.t());
+        }
+    }
+
+    /** Ahead of or beside where it should be. When the plan is at rest there is no ahead, only away. */
+    private boolean knockedOff(Pose2d pose, Pose2d target) {
+        double ex = pose.getX() - target.getX();
+        double ey = pose.getY() - target.getY();
+        GhostPlan.State s = plan.at(clock);
+        double speed = Math.hypot(s.vx(), s.vy());
+        if (speed < SETTLED_SPEED) {
+            return Math.hypot(ex, ey) >= KNOCKED_AT;
+        }
+        double ahead = (ex * s.vx() + ey * s.vy()) / speed;
+        double beside = Math.abs(ex * s.vy() - ey * s.vx()) / speed;
+        return ahead >= KNOCKED_AT || beside >= KNOCKED_AT;
+    }
+
+    /** A short route back from here to further along, or none (return) when nothing is clearly sooner. */
+    private void replan(Pose2d pose) {
+        rejoin = GhostRejoin.plan(plan, limits, clock, fence(),
+                new GhostPlan.State(pose, lastVx, lastVy, lastOmega), this::target).orElse(null);
+        if (rejoin != null) {
+            rejoinClock = 0;
+            // The route starts as the robot is moving, so it is followed at full rate from the start.
+            rate = 1;
+            replans++;
+        }
+    }
+
+    /**
+     * The furthest point of the plan, seconds, a short route may rejoin at without skipping or moving an
+     * action: half a second before the next one is due, so the robot is back on the route and settled
+     * when it is (the same half second in which a live target takes over), and not past where a running
+     * one ends.
+     */
+    private double fence() {
+        double fence = plan.duration();
+        for (int i = 0; i < stage.length; i++) {
+            if (stage[i] == Stage.PENDING) {
+                fence = Math.min(fence, due[i] - APPROACH_SECONDS);
+            } else if (stage[i] == Stage.RUNNING) {
+                fence = Math.min(fence, plan.actions().get(i).end());
+            }
+        }
+        return fence;
+    }
+
+    /** One loop on the short route back. It waits for the robot as the plan's clock does. */
+    private Output driveRejoin(double dt, Pose2d pose, List<String> starts, List<String> stops) {
+        double behind = rejoin.at(rejoinClock).pose().getTranslation().getDistance(pose.getTranslation());
+        double follow = Math.clamp((STOP_AT - behind) / (STOP_AT - SLOW_AT), 0.0, 1.0);
+        rate += Math.clamp(follow - rate, -CLOCK_SLEW * dt, CLOCK_SLEW * dt);
+        rejoinClock = Math.min(rejoin.duration(), rejoinClock + rate * dt);
+        stuck = behind >= STOP_AT - 0.05 ? stuck + dt : 0;
+
+        GhostPlan.State state = rejoin.at(rejoinClock);
+        Pose2d target = state.pose();
+        double ex = target.getX() - pose.getX();
+        double ey = target.getY() - pose.getY();
+        double eh = target.getRotation().minus(pose.getRotation()).getRadians();
+        last = Math.hypot(ex, ey);
+        worst = Math.max(worst, last);
+        if (stuck > STUCK_SECONDS) {
+            ended = true;
+            problems.add(String.format(Locale.ROOT, "stuck %.2f m from its way back to the route at %.1f of %.1f s",
+                    last, clock, plan.duration()));
+            return new Output(0, 0, 0, List.of(), List.of(), target, last, Status.STUCK, "");
+        }
+        Output out = drive(state, ex, ey, eh, starts, stops, target, Status.REJOINING, "");
+        if (rejoinClock >= rejoin.duration()) {
+            rejoined();
+        }
+        return out;
+    }
+
+    /** At the rejoin point: the plan carries on from there. */
+    private void rejoined() {
+        double skipped = rejoin.rejoinAt() - clock;
+        for (int i = 0; i < stage.length; i++) {
+            if (stage[i] == Stage.RUNNING && !plan.actions().get(i).finished()) {
+                // An action the driver held still stops where they let go: the route it skipped counts.
+                ranFor[i] += skipped;
+            }
+        }
+        clock = rejoin.rejoinAt();
+        rejoin = null;
+    }
+
+    /** What a hit is answered with. */
+    public GhostRecovery recovery() {
+        return recovery;
+    }
+
+    /** How many short routes back have been planned in this run: 0 with {@link GhostRecovery#RETURN}. */
+    public int replans() {
+        return replans;
+    }
+
+    /**
+     * The short route back being driven, for a field view, as {@code points} poses; empty when the robot
+     * is on the plan.
+     */
+    public Pose2d[] rejoinRoute(int points) {
+        return rejoin == null ? new Pose2d[0] : rejoin.route(points);
+    }
+
+    private static boolean finite(Pose2d p) {
+        return Double.isFinite(p.getX()) && Double.isFinite(p.getY()) && Double.isFinite(p.getRotation().getRadians());
+    }
+
+    // ---------------------------------------------------------------- actions and live targets
 
     private GhostRule rule(GhostRun.Action action) {
         return rules.getOrDefault(action.name(), NO_RULE);
@@ -367,6 +577,7 @@ public final class GhostPlayback {
                 all.add(plan.actions().get(i).name() + " never ran");
             }
         }
-        return new GhostResult(all.isEmpty(), elapsed, plan.duration(), worst, last, ran, all);
+        // RECOVERY (2026-12-27): with how many short routes back were planned.
+        return new GhostResult(all.isEmpty(), elapsed, plan.duration(), worst, last, ran, all, replans);
     }
 }

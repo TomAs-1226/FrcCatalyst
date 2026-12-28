@@ -1,6 +1,9 @@
 package frc.lib.catalyst.ghost;
 
 import frc.lib.catalyst.command.Commands;
+import frc.lib.catalyst.logging.RecordingSink;
+import frc.lib.catalyst.util.AllianceFlipUtil;
+import frc.lib.catalyst.util.RobotState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -20,8 +24,10 @@ import org.wpilib.simulation.DriverStationSim;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -66,6 +72,11 @@ class CatalystGhostTest {
     private double response = 1;
     /** What ground there is to drive on: 1 is carpet, 0 is stuck fast. */
     private double grip = 1;
+    /** RECOVERY (2026-12-27): another robot pushing this one, metres per second on top of its own. */
+    private double shoveX;
+    private double shoveY;
+    /** RECOVERY (2026-12-27): telemetry, for the tests that read it. */
+    private RecordingSink sink;
 
     private boolean hasPiece = true;
     private boolean atSpeed = true;
@@ -80,7 +91,12 @@ class CatalystGhostTest {
         DriverStationSim.setDsAttached(true);
         DriverStationSim.setEnabled(true);
         DriverStationSim.notifyNewData();
-        ghost = CatalystGhost.on(drive, this::pose, (a, b, c) -> {
+        ghost = builder().build();
+    }
+
+    /** The ghost every test drives, up to build(). */
+    private CatalystGhost.Builder builder() {
+        return CatalystGhost.on(drive, this::pose, (a, b, c) -> {
                     wantX = a;
                     wantY = b;
                     wantOmega = c;
@@ -100,12 +116,14 @@ class CatalystGhostTest {
                         .whenReady("shooter at speed", () -> atSpeed)
                         .aligned(0.05, 1.5)
                         .facing(() -> vision)
-                        .mustFinish())
-                .build();
+                        .mustFinish());
     }
 
     @AfterEach
     void tidy() {
+        if (sink != null) {
+            sink.restore();
+        }
         DriverStationSim.setEnabled(false);
         DriverStationSim.notifyNewData();
     }
@@ -133,8 +151,8 @@ class CatalystGhostTest {
         vx += response * (wantX - vx);
         vy += response * (wantY - vy);
         omega += response * (wantOmega - omega);
-        x += grip * vx * DT;
-        y += grip * vy * DT;
+        x += grip * vx * DT + shoveX * DT;
+        y += grip * vy * DT + shoveY * DT;
         h += omega * DT;
     }
 
@@ -448,5 +466,269 @@ class CatalystGhostTest {
         // Worse than with the Arc (odometry slips from 2 s on), but it gets there.
         assertTrue(Math.hypot(end.getX() - x, end.getY() - y) < 0.8,
                 String.format("ended (%.2f, %.2f), recorded end (%.2f, %.2f)", x, y, end.getX(), end.getY()));
+    }
+
+    // ------------------------------------------------ RECOVERY (2026-12-27)
+
+    /** Loops a shove lasts: 0.16 s, a hard hit from another robot. */
+    private static final int SHOVE_LOOPS = 8;
+
+    /** Another robot pushing this one {@code dx}, {@code dy} metres, once {@code when} holds. */
+    private record Shove(BooleanSupplier when, double dx, double dy) {}
+
+    /** The robot's x every loop from the end of the first shove until the intake stopped: its progress out. */
+    private final List<Double> outward = new ArrayList<>();
+
+    /** Runs the recorded drive, with the shoves given one after another. */
+    private GhostResult runShoved(Shove... shoves) {
+        outward.clear();
+        Command auto = ghost.auto("test");
+        Scheduler.getDefault().schedule(auto);
+        loops(0.04);
+        int given = 0;
+        int pushing = 0;
+        for (double t = 0; t < 20 && Scheduler.getDefault().isScheduledOrRunning(auto); t += DT) {
+            if (pushing == 0 && given < shoves.length && shoves[given].when().getAsBoolean()) {
+                shoveX = shoves[given].dx() / (SHOVE_LOOPS * DT);
+                shoveY = shoves[given].dy() / (SHOVE_LOOPS * DT);
+                pushing = SHOVE_LOOPS;
+                given++;
+            }
+            loop();
+            if (pushing > 0 && --pushing == 0) {
+                shoveX = shoveY = 0;
+            }
+            if (given > 0 && pushing == 0 && !happened("intake off")) {
+                outward.add(x);
+            }
+        }
+        Scheduler.getDefault().cancel(auto);
+        loop();
+        assertEquals(shoves.length, given, "every shove was given");
+        return ghost.lastResult().orElseThrow();
+    }
+
+    /** The recorded actions, where the driver did them. */
+    private record Recorded(Event intakeOn, Event intakeOff, Event shot, Pose2d end) {
+
+        void happenedAgainIn(List<Event> replayed, Pose2d endedAt, String what) {
+            Event on = find(replayed, "intake on");
+            Event off = find(replayed, "intake off");
+            Event fired = find(replayed, "shot");
+            assertEquals(intakeOn.x(), on.x(), 0.2, what + ": the intake starts where it did");
+            assertEquals(intakeOff.x(), off.x(), 0.2, what + ": and stops where it did");
+            assertEquals(intakeOff.y(), off.y(), 0.2, what + ": and stops where it did");
+            assertEquals(0, Math.hypot(shot.x() - fired.x(), shot.y() - fired.y()), 0.08, what + ": the shot is where it was");
+            assertEquals(0, Math.hypot(end.getX() - endedAt.getX(), end.getY() - endedAt.getY()), 0.05,
+                    what + ": the drive ends where it did");
+        }
+
+        private static Event find(List<Event> events, String what) {
+            return events.stream().filter(e -> e.what().equals(what)).findFirst()
+                    .orElseThrow(() -> new AssertionError("no " + what + " in " + events));
+        }
+    }
+
+    private Recorded recorded() {
+        return new Recorded(event("intake on"), event("intake off"), event("shot"), pose());
+    }
+
+    private static double lowest(List<Double> values) {
+        return Collections.min(values);
+    }
+
+    @Test
+    void returnAShovedRobotGoesBackToWhereItWasKnockedOffAndStillDoesEverything() {
+        driveAndRecord();
+        Recorded driven = recorded();
+        backToStart();
+        response = 0.25;
+        assertEquals(GhostRecovery.RETURN, ghost.recovery(), "unless set");
+
+        GhostResult result = runShoved(new Shove(() -> x >= 3.4, 0.8, 0.3));
+
+        assertTrue(result.finished(), result.summary());
+        assertEquals(0, result.replans());
+        assertEquals(List.of("intake", "shoot"), result.ran());
+        assertTrue(lowest(outward) < outward.get(0) - 0.3,
+                "it drove back toward where it was knocked off: " + outward.get(0) + " to " + lowest(outward));
+        driven.happenedAgainIn(events, pose(), "returned");
+    }
+
+    @Test
+    void replanAShovedRobotCarriesOnFromWhereItIsAndIsSoonerThanReturning() {
+        driveAndRecord();
+        Recorded driven = recorded();
+        CatalystGhost returning = ghost;
+        CatalystGhost replanning = builder().recovery(GhostRecovery.REPLAN).build();
+        for (double[] push : new double[][] {{0.8, 0}, {0.6, 0.4}}) {
+            String what = String.format("pushed %.1f m ahead and %.1f m aside", push[0], push[1]);
+            ghost = returning;
+            backToStart();
+            response = 0.25;
+            GhostResult returned = runShoved(new Shove(() -> x >= 3.4, push[0], push[1]));
+            assertTrue(returned.finished(), what + ", returning: " + returned.summary());
+
+            ghost = replanning;
+            backToStart();
+            response = 0.25;
+            GhostResult replanned = runShoved(new Shove(() -> x >= 3.4, push[0], push[1]));
+
+            assertTrue(replanned.finished(), what + ": " + replanned.summary());
+            assertTrue(replanned.replans() >= 1, what + ": " + replanned.summary());
+            assertEquals(List.of("intake", "shoot"), replanned.ran(), what);
+            assertTrue(lowest(outward) >= outward.get(0) - 0.15,
+                    what + ": it never drove back, from " + outward.get(0) + " to " + lowest(outward));
+            assertTrue(replanned.seconds() < returned.seconds() - 0.3,
+                    what + ": sooner than returning, " + replanned.summary() + " against " + returned.summary());
+            driven.happenedAgainIn(events, pose(), what);
+        }
+    }
+
+    @Test
+    void replanNeverSkipsAnActionJustAheadAndReturnsForItInstead() {
+        driveAndRecord();
+        Recorded driven = recorded();
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        backToStart();
+        response = 0.25;
+
+        // Past where the intake starts, a third of a second of route before it is due.
+        GhostResult result = runShoved(new Shove(() -> x >= 2.4, 1.0, 0));
+
+        assertTrue(result.finished(), result.summary());
+        assertEquals(0, result.replans(), "nothing ahead could be rejoined without skipping it: " + result.summary());
+        assertTrue(lowest(outward) < outward.get(0) - 0.5, "so it went back for it");
+        driven.happenedAgainIn(events, pose(), "pushed past the intake");
+    }
+
+    @Test
+    void replanAHitOnTheWayBackIsReplannedFromWhereItLands() {
+        driveAndRecord();
+        Recorded driven = recorded();
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        sink = RecordingSink.install();
+        backToStart();
+        response = 0.25;
+        int[] rejoining = {0};
+
+        GhostResult result = runShoved(
+                new Shove(() -> x >= 3.4, 0.6, 0.4),
+                // Three loops into the short route back, pushed across it.
+                new Shove(() -> "REJOINING".equals(sink.string("CatalystGhost/State")) && ++rejoining[0] >= 3,
+                        0.2, -0.6));
+
+        assertTrue(result.finished(), result.summary());
+        assertTrue(result.replans() >= 2, "planned again after the second hit: " + result.summary());
+        driven.happenedAgainIn(events, pose(), "hit twice");
+    }
+
+    @Test
+    void replanSaysWhichRecoveryIsOnAndWhenItReplanned() {
+        driveAndRecord();
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        assertEquals(GhostRecovery.REPLAN, ghost.recovery());
+        sink = RecordingSink.install();
+        backToStart();
+        response = 0.25;
+
+        GhostResult result = runShoved(new Shove(() -> x >= 3.4, 0.8, 0));
+
+        assertEquals("REPLAN", sink.string("CatalystGhost/Recovery"));
+        assertEquals((long) result.replans(), sink.value("CatalystGhost/Replans"));
+        assertTrue(sink.history().stream().anyMatch(e -> e.key().equals("CatalystGhost/State")
+                && "REJOINING".equals(e.value())), "State showed it rejoining");
+        assertTrue(result.summary().contains("replanned 1 time"), result.summary());
+    }
+
+    @Test
+    void replanWithoutAHitDrivesExactlyAsReturn() {
+        driveAndRecord();
+        backToStart();
+        response = 0.25;
+        GhostResult returned = run(20);
+        Pose2d returnedEnd = pose();
+        List<Event> returnedEvents = List.copyOf(events);
+
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        backToStart();
+        response = 0.25;
+        GhostResult replanned = run(20);
+
+        assertTrue(replanned.finished(), replanned.summary());
+        assertEquals(0, replanned.replans());
+        assertEquals(returned.seconds(), replanned.seconds(), 1e-6);
+        assertEquals(returned.worstError(), replanned.worstError(), 1e-6);
+        assertEquals(returnedEnd.getX(), x, 1e-6);
+        assertEquals(returnedEnd.getY(), y, 1e-6);
+        assertEquals(returnedEvents.size(), events.size());
+        for (int i = 0; i < events.size(); i++) {
+            assertEquals(returnedEvents.get(i).what(), events.get(i).what());
+            assertEquals(returnedEvents.get(i).x(), events.get(i).x(), 1e-6);
+        }
+    }
+
+    @Test
+    void replanARobotThatCannotMoveOnItsWayBackStillGivesUp() {
+        driveAndRecord();
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        sink = RecordingSink.install();
+        backToStart();
+        response = 0.25;
+        Command auto = ghost.auto("test");
+        Scheduler.getDefault().schedule(auto);
+        for (int i = 0; i < 500 && x < 3.4; i++) {
+            loop();
+        }
+        shoveX = 0.6 / (SHOVE_LOOPS * DT);
+        shoveY = 0.4 / (SHOVE_LOOPS * DT);
+        for (int i = 0; i < SHOVE_LOOPS; i++) {
+            loop();
+        }
+        shoveX = shoveY = 0;
+        assertEquals("REJOINING", sink.string("CatalystGhost/State"));
+        grip = 0;                                         // wedged against something on its way back
+        loops(4);
+
+        assertFalse(Scheduler.getDefault().isScheduledOrRunning(auto));
+        assertEquals(0, wantX, "and it is told to stop");
+        GhostResult result = ghost.lastResult().orElseThrow();
+        assertFalse(result.finished());
+        assertTrue(result.summary().contains("stuck"), result.summary());
+        assertTrue(result.summary().contains("shoot never ran"), result.summary());
+    }
+
+    @Test
+    void replanOnRedTurnsItsShortRouteBackAroundToo() {
+        DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
+        DriverStationSim.notifyNewData();
+        RobotState.refresh();
+        driveAndRecord();
+        Event off = event("intake off");
+        ghost = builder().recovery(GhostRecovery.REPLAN).build();
+        DriverStationSim.setAllianceStationId(AllianceStationID.RED_1);
+        DriverStationSim.notifyNewData();
+        RobotState.refresh();
+        try {
+            double length = AllianceFlipUtil.fieldLength();
+            double width = AllianceFlipUtil.fieldWidth();
+            backToStart();
+            Pose2d start = ghost.startOf("test").orElseThrow();
+            x = start.getX();
+            y = start.getY();
+            h = start.getRotation().getRadians();
+            response = 0.25;
+
+            GhostResult result = runShoved(new Shove(() -> x <= length - 3.4, -0.6, -0.4));
+
+            assertTrue(result.finished(), result.summary());
+            assertTrue(result.replans() >= 1, result.summary());
+            assertEquals(length - off.x(), event("intake off").x(), 0.2, "the intake stops where it did, turned around");
+            assertEquals(width - off.y(), event("intake off").y(), 0.2);
+        } finally {
+            DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
+            DriverStationSim.notifyNewData();
+            RobotState.refresh();
+        }
     }
 }

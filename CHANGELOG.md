@@ -37,6 +37,16 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   Corrections slew at most 1 m/s and 90°/s; a reading more than 1.5 m off is refused. Desktop tests only
   (`ArcAssistTest`, and two runs in `CatalystGhostTest`); not yet run on a robot.
 
+- **Catalyst Ghost: what to do when the robot is hit** (`CatalystGhost.Builder.recovery(GhostRecovery)`).
+  *Added 2026-12-27.* `GhostRecovery.RETURN`, the default and the behaviour until now, drives back to where the
+  robot was knocked off. `GhostRecovery.REPLAN` plans a short route from where the robot is to a point up to 2 s
+  further along, when that is back on schedule at least 0.25 s sooner: never past the next action or the end of a
+  running one (it returns instead), within the robot's speed, acceleration and turn limits, no quicker than the
+  recorded route, and within 0.15 m of the robot's own distance from it, since nothing on the field is sensed. A hit
+  on the way back is replanned. `GhostResult.replans()`, the `REJOINING` state, and `Recovery`, `Replans` and
+  `Rejoin` under `/Catalyst/CatalystGhost/` report it. Desktop tests only (`GhostRejoinTest`, and eight runs in
+  `CatalystGhostTest`); never run on a robot.
+
 - **`Hysteresis`, a Schmitt trigger for noisy analog values** (`frc.lib.catalyst.util`). Several
   classes (`IntentCore`, `SharedControl`, `PieceSignal`, `TargetSelector`) carry their own
   two-threshold checks; robot code had no general one. The output turns on at or above an upper

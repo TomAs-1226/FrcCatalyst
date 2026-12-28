@@ -27,7 +27,7 @@ Original idea: Louis Sheng, FRC team 5805.
 > 2.0.1, and `CatalystGhost` is not in it. It builds only from source on `main`.
 >
 > **Tested on a desktop only. It has never run on a robot.** The recording, the plan and the playback are covered
-> by desktop tests (`CatalystGhostTest`, `GhostPlanTest`, `GhostOnSwerveTest`, `CatalystSimGhostTest`) against simulated drivetrains. Nothing here has been
+> by desktop tests (`CatalystGhostTest`, `GhostPlanTest`, `GhostRejoinTest`, `GhostOnSwerveTest`, `CatalystSimGhostTest`) against simulated drivetrains. Nothing here has been
 > seen on a Systemcore, on carpet, or with a real pose estimate. The on-robot checks are in
 > [Qualifying Horizon]({% link testing/qualifying-2-5.md %}#11-catalyst-ghost).
 
@@ -162,6 +162,71 @@ times longer than) and holds the robot at rest at both ends.
 **The robot follows with correction.** The commanded velocity is the plan's, plus a correction per metre and per
 radian of error (the gains below), limited to the robot's top speeds.
 
+## When the robot is hit
+
+> **Added 2026-12-27.** Desktop-tested only; never run on a robot.
+
+A robot knocked off its route in autonomous can do one of two things, chosen in the builder:
+
+```java
+CatalystGhost ghost = CatalystGhost.on(swerve)
+        .recovery(GhostRecovery.REPLAN)     // GhostRecovery.RETURN unless set
+        .action("intake", intake.run())
+        .build();
+```
+
+**`RETURN` (the default): go back to where it was knocked off.** The clock stops, the robot drives straight back to
+the point of the route it was knocked from, and the run carries on from there. The whole recorded route is driven.
+This is how every ghost behaved before the option existed.
+
+**`REPLAN`: take a short way back to a point further along.** When the robot is knocked **0.30 m or more ahead of
+or beside** where it should be, the ghost plans a short new route from where it is to a point further along the
+recorded route, drives it, and carries on from that point. A robot only behind is not replanned: that is what the
+clock waits for anyway. The rejoin point is chosen like this:
+
+- Points every 0.1 s of plan are tried, up to **2 s** of plan past the point the robot was knocked from.
+- **No action is skipped or moved.** The rejoin point is at least 0.5 s of plan before the next action is due (so the
+  robot is back on the route, settled, when it is), and not past the end of an action that is running. An intake
+  the driver was holding still stops where they let go. If that leaves nowhere to rejoin, the robot returns.
+- Each point is scored by when it puts the run back on schedule, and returning is scored the same way. The best
+  point is used **only when it is back on schedule at least 0.25 s sooner than returning.** Otherwise the robot
+  returns, as with `RETURN`.
+
+The short route is a smooth curve (a cubic in time for x, y and heading) that starts as the robot is moving and
+ends as the plan moves at the rejoin point, so the command does not jump at either end. It is the shortest such
+curve (3 s at most) that:
+
+- keeps to the robot's `maxSpeed`, `acceleration` and angular speed;
+- turns the short way round to the plan's heading;
+- **goes no further from the recorded route than the robot already is, plus 0.15 m.** Nothing on the field is
+  sensed, so the recorded route is the one stretch known to be clear, and the short route stays by it;
+- **is no quicker than the recorded route** from the point of it nearest the robot to the rejoin point. REPLAN
+  wins time only from what the hit did (carried the robot forward, or left it moving the right way), never by
+  hurrying.
+
+**Hit again on the way back.** A robot pushed 0.30 m or more off the short route is replanned from where it lands,
+or returns if nothing ahead is better. A robot pushed along it carries on from where it is. A robot that cannot
+move ends the run as stuck, as on the route: `stuck 0.62 m from its way back to the route at 3.1 of 9.4 s`.
+
+**Choosing.** `REPLAN` saves time when the robot is hit forward or sideways and the field beside the route is open.
+In the desktop tests, a robot pushed 0.8 m ahead mid-route finished in 6.5 s with `REPLAN` against 7.3 s with
+`RETURN` (6.9 s planned); pushed 0.6 m ahead and 0.4 m aside, 6.6 s against 7.2 s. Keep `RETURN` where the route
+threads between field elements (a trench, the bump), where leaving it by even 0.15 m could catch something, or
+when the exact route matters more than time.
+
+**It is only as good as the pose.** Either way the robot drives by its pose, and a hit is when wheels slip most.
+If odometry slipped in the hit and vision has not yet corrected it, the robot returns to, or rejoins at, the wrong
+place. Use vision, or an Arc (below).
+
+`GhostResult.replans()` counts the short routes planned in a run (0 with `RETURN`), and `summary()` ends with
+`replanned 1 time` when there was one. Under `/Catalyst/CatalystGhost/`, `Recovery` says which is on, `Replans`
+counts them, `Rejoin` is the short route being driven (empty when there is none), and `State` is `REJOINING` while
+it is driven. On the Red Alliance the short route is planned on the turned-around drive, like the rest of it.
+
+Covered by desktop tests: `GhostRejoinTest` (the choice of rejoin point and the short route), and in
+`CatalystGhostTest` a robot shoved forward and diagonally mid-route with each recovery, shoved just short of an
+action, shoved again on its way back, stuck on its way back, and replanning on the Red Alliance.
+
 ## Shot conditions
 
 Each condition goes on an action through the third argument of `action(...)`. A rule with a condition holds the
@@ -228,8 +293,11 @@ Whatever way it ends, the drive is told to stop, and every action it started is 
 | `Target` | Where the robot should be now |
 | `ErrorMeters` | How far it is from the target |
 | `Clock` | Where in the plan the run is, seconds |
-| `State` | `RUNNING`, `WAITING_FOR_ROBOT` (the clock has slowed), `WAITING_FOR_ACTION`, `DONE` or `STUCK` |
+| `State` | `RUNNING`, `WAITING_FOR_ROBOT` (the clock has slowed), `WAITING_FOR_ACTION`, `REJOINING` (on a short way back after a hit, with `REPLAN`), `DONE` or `STUCK` |
 | `WaitingFor` | What is being waited for, for instance `shoot: not ready: shooter at speed`; empty when nothing |
+| `Recovery` | What a hit is answered with: `RETURN` or `REPLAN` ([When the robot is hit](#when-the-robot-is-hit)) |
+| `Replans` | How many short ways back have been planned in this run |
+| `Rejoin` | The short way back being driven, as poses, for a field view; empty when there is none |
 
 A problem is also sent to the Driver Station as a warning beginning `[CatalystGhost]`. Reading `State` and
 `WaitingFor` in AdvantageScope is the quickest way to see why a rehearsal is not moving.
@@ -341,7 +409,9 @@ State these to the team before relying on it.
 - **Actions that need the drivetrain (auto-aim) cannot be registered.** Use `facing` to aim live.
 - **Waits use up autonomous time, and it does not speed up to win the time back.** A shot that waits 2 s for the
   flywheel is 2 s later for the rest of the drive. `check` compares the planned length only, so a drive that
-  just fits can still be cut off if it waits.
+  just fits can still be cut off if it waits. `REPLAN` wins back only time a hit gave it, never by hurrying.
+- **Nothing on the field is sensed.** After a hit, `RETURN` drives straight back to the route and `REPLAN` keeps
+  within 0.15 m of the robot's own distance from it, but neither sees a robot or a field element in the way.
 - **Getting a new drive onto the robot needs a deploy.** The drives are read from the deploy directory's
   `ghosts/` folder, so a drive made in the simulation reaches the robot with the next deploy. **Recording on
   the robot itself has not been tried.** If you do, copy the `.ghost` file back into the project before the next

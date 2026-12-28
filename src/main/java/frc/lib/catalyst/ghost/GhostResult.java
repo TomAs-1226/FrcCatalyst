@@ -14,20 +14,32 @@ import java.util.Locale;
  * @param finalError   how far from its last target it stopped, metres
  * @param ran          the actions that ran, in order
  * @param problems     what went wrong, in order; empty when {@code finished}
+ * @param replans      RECOVERY (2026-12-27): how many times the robot, knocked off its route, was sent on
+ *                     a short new route to rejoin it further along ({@link GhostRecovery#REPLAN}); 0 with
+ *                     {@link GhostRecovery#RETURN}
  * @since 2.5.0
  */
 public record GhostResult(boolean finished, double seconds, double planSeconds, double worstError,
-                          double finalError, List<String> ran, List<String> problems) {
+                          double finalError, List<String> ran, List<String> problems, int replans) {
 
     public GhostResult {
         ran = List.copyOf(ran);
         problems = List.copyOf(problems);
     }
 
+    /** RECOVERY (2026-12-27): a result with no short routes back, as before {@code replans} was added. */
+    public GhostResult(boolean finished, double seconds, double planSeconds, double worstError,
+                       double finalError, List<String> ran, List<String> problems) {
+        this(finished, seconds, planSeconds, worstError, finalError, ran, problems, 0);
+    }
+
     /** One line for a driver. */
     public String summary() {
         String what = finished ? "finished" : "NOT finished: " + String.join("; ", problems);
-        return String.format(Locale.ROOT, "%s (%.1f s, planned %.1f s, at most %.2f m off, ended %.2f m off)",
-                what, seconds, planSeconds, worstError, finalError);
+        // RECOVERY (2026-12-27): says so when the robot rejoined its route further along.
+        String rejoined = replans == 0 ? "" : String.format(Locale.ROOT, ", replanned %d time%s",
+                replans, replans == 1 ? "" : "s");
+        return String.format(Locale.ROOT, "%s (%.1f s, planned %.1f s, at most %.2f m off, ended %.2f m off%s)",
+                what, seconds, planSeconds, worstError, finalError, rejoined);
     }
 }
