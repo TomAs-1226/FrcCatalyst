@@ -258,4 +258,39 @@ class GhostRejoinTest {
         GhostRejoin.Nearest behind = r.nearest(r.at(0).pose(), r.duration());
         assertTrue(behind.t() >= r.duration() - GhostRejoin.SEARCH_SECONDS - 1e-9, "only searched near: " + behind);
     }
+
+    // POSE GUARD (2026-12-28)
+
+    /** A NaN pose frame holds the robot still and pauses the run; the run then carries on as normal. */
+    @Test
+    void aPoseThatIsNotANumberHoldsStillAndDoesNotPoisonTheRun() {
+        GhostPlan plan = straight(0);
+        for (GhostRecovery recovery : GhostRecovery.values()) {
+            GhostPlayback p = new GhostPlayback(plan, LIMITS, 4, 5, java.util.Map.of(), recovery);
+            p.step(0, plan.start(), a -> false);
+            GhostPlayback.Output out = null;
+            for (int i = 0; i < 10; i++) {
+                out = p.step(0.02, new Pose2d(Double.NaN, 2, Rotation2d.ZERO), a -> false);
+            }
+            assertEquals(0, out.vx());
+            assertEquals(GhostPlayback.Status.WAITING_FOR_ROBOT, out.status());
+            assertTrue(Double.isFinite(p.clock()), recovery + ": clock " + p.clock());
+            out = p.step(0.02, plan.at(p.clock()).pose(), a -> false);
+            assertTrue(Double.isFinite(out.vx()) && Double.isFinite(out.omega()), recovery + ": " + out);
+        }
+    }
+
+    @Test
+    void noUsablePoseForLongEndsTheRunAndSaysWhy() {
+        GhostPlan plan = straight(0);
+        GhostPlayback p = new GhostPlayback(plan, LIMITS, 4, 5, java.util.Map.of(), GhostRecovery.RETURN);
+        p.step(0, plan.start(), a -> false);
+        GhostPlayback.Output out = null;
+        for (int i = 0; i < 100 && (out == null || out.status() != GhostPlayback.Status.STUCK); i++) {
+            out = p.step(0.02, new Pose2d(1, Double.NaN, Rotation2d.ZERO), a -> false);
+        }
+        assertEquals(GhostPlayback.Status.STUCK, out.status());
+        assertFalse(p.result().finished());
+        assertTrue(p.result().problems().get(0).startsWith("no usable pose"), p.result().summary());
+    }
 }

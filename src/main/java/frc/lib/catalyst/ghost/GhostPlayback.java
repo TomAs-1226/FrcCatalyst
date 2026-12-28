@@ -107,6 +107,8 @@ public final class GhostPlayback {
     private double clock = 0;
     private double rate = 1;
     private double stuck = 0;
+    /** POSE GUARD (2026-12-28): seconds in a row without a usable pose. */
+    private double blind = 0;
     private double settling = 0;
     private double elapsed = 0;
     private double worst = 0;
@@ -208,6 +210,23 @@ public final class GhostPlayback {
 
     private Output advance(double dt, Pose2d pose, Predicate<String> running) {
         elapsed += dt;
+        // POSE GUARD (2026-12-28): a pose that is not a number (a bad vision frame, an estimator
+        // that has diverged) must not reach the clock, which would carry the NaN for the rest of the
+        // run. Hold still with the clock paused; with no usable pose for STUCK_SECONDS, give up.
+        if (pose == null || !Double.isFinite(pose.getX()) || !Double.isFinite(pose.getY())
+                || !Double.isFinite(pose.getRotation().getRadians())) {
+            blind += dt;
+            Pose2d target = target(plan.at(clock).pose());
+            if (blind > STUCK_SECONDS) {
+                ended = true;
+                problems.add(String.format(Locale.ROOT, "no usable pose for %.1f s at %.1f of %.1f s",
+                        blind, clock, plan.duration()));
+                return new Output(0, 0, 0, List.of(), List.of(), target, last, Status.STUCK, "");
+            }
+            return new Output(0, 0, 0, List.of(), List.of(), target, last, Status.WAITING_FOR_ROBOT,
+                    "no usable pose");
+        }
+        blind = 0;
         Pose2d before = target(plan.at(clock).pose());
         double behind = before.getTranslation().getDistance(pose.getTranslation());
         double turned = Math.abs(before.getRotation().minus(pose.getRotation()).getDegrees());
