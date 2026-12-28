@@ -60,6 +60,9 @@ All of it is covered by desktop tests and none of it has run on a robot.
   field, and run that drive as the autonomous: the same curve, the same lineup, and every action where the
   driver did it, slowed to what the robot can do and waiting for it when it falls behind. Original idea:
   Louis Sheng, FRC team 5805.
+- **[Arc Jobs]({% link advanced/arc-jobs.md %})**: hand path planning, CAN health and logging to a Catalyst
+  Arc's job service (`ArcJobs`), and carry on without it: a call while the Arc is away fails at once, and every
+  call sent ends in an answer, an error or a timeout. *Added 2026-12-28 for the Catalyst Arc (CatalystLinux 1.8.0).*
 - **[Catalyst Core]({% link advanced/catalyst-core.md %})**: the loop kernel, which reads each device once
   per loop.
 - **[Fault Isolation]({% link advanced/fault-isolation.md %})**: one part of the program throwing does not

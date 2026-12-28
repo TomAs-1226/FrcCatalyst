@@ -65,6 +65,8 @@ public abstract class CatalystOpMode implements OpMode {
     private final Runnable schedulerStep = () -> frc.lib.catalyst.command.SchedulerGuard.run(scheduler());
     private final Runnable statusStep = () -> SystemCoreStatus.getInstance().publish();
     private final Runnable healthStep = () -> frc.lib.catalyst.util.HealthMonitor.getInstance().update();
+    // ARC JOBS (2026-12-28): answers from the Catalyst Arc are read, and their futures completed, here.
+    private final Runnable arcStep = frc.lib.catalyst.arc.ArcJobs::pollAll;
     private final Runnable startStep = this::onStart;
     private final Runnable endStep = this::onEnd;
     private final Runnable periodicStep = this::onPeriodic;
@@ -82,6 +84,9 @@ public abstract class CatalystOpMode implements OpMode {
             frc.lib.catalyst.core.CatalystFaults.unit("SystemCoreStatus");
     private static final frc.lib.catalyst.core.CatalystFaults.Unit HEALTH_UNIT =
             frc.lib.catalyst.core.CatalystFaults.unit("HealthMonitor");
+    // ARC JOBS (2026-12-28)
+    private static final frc.lib.catalyst.core.CatalystFaults.Unit ARC_UNIT =
+            frc.lib.catalyst.core.CatalystFaults.unit("ArcJobs");
 
     /** An OpMode driving the default scheduler, which is what robot code wants. */
     protected CatalystOpMode() {
@@ -225,6 +230,9 @@ public abstract class CatalystOpMode implements OpMode {
         // A new loop: the first read of each device from here on is fresh, the rest reuse it.
         frc.lib.catalyst.core.CatalystCore.beginLoop();
         frc.lib.catalyst.core.CatalystFaults.remind();
+        // ARC JOBS (2026-12-28): Arc answers before the scheduler, so a command sees an answer the loop
+        // it is read. With no ArcJobs client open this does nothing.
+        ARC_UNIT.run(arcStep);
         // The scheduler first, so a subclass reading mechanism state in onPeriodic sees the state
         // this loop produced rather than the previous loop's.
         //
@@ -247,6 +255,7 @@ public abstract class CatalystOpMode implements OpMode {
         // callbacks that a pit crew reads between matches.
         frc.lib.catalyst.core.CatalystCore.beginLoop();
         frc.lib.catalyst.core.CatalystFaults.remind();
+        ARC_UNIT.run(arcStep);   // ARC JOBS (2026-12-28)
         SCHEDULER_UNIT.run(schedulerStep);
         STATUS_UNIT.run(statusStep);
         // Health matters more between matches than during them - a pit crew reads it to decide

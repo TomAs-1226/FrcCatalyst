@@ -37,6 +37,17 @@ they are exercised by unit tests with simulated joints and sensors; none of it h
   Corrections slew at most 1 m/s and 90°/s; a reading more than 1.5 m off is refused. Desktop tests only
   (`ArcAssistTest`, and two runs in `CatalystGhostTest`); not yet run on a robot.
 
+- **Arc jobs** (`frc.lib.catalyst.arc.ArcJobs`). *Added 2026-12-28 for the Catalyst Arc (CatalystLinux 1.8.0).*
+  A client for the Arc's background job service under `/Catalyst/Arc/Jobs` (`Request`, `Response`, `Status`,
+  `Jobs`): `planPath` (`path.plan`, 0.3 s timeout), `canHealth`, `startLog`/`stopLog`/`listLogs`, `sysStatus`,
+  `echo` and `call(job, args)`, each returning a `CompletableFuture` completed on the robot thread in `poll()`,
+  which `CatalystOpMode` now calls through `ArcJobs.pollAll()` at the start of every loop. A call while the Arc's
+  beat is stale or it does not list the job fails at once and sends nothing; every call sent ends in its result,
+  the Arc's error, a timeout (0.5 s default), a malformed-answer failure, or eviction when more than 32 wait.
+  Requests are published `SEND_ALL`, answers queued and matched by id in any order. Telemetry under
+  `/CatalystArc/Jobs/`, and a Driver Station warning when the Arc is lost. Ghost's `REPLAN` does not use it.
+  Desktop tests only (`ArcJobsTest`, against a fake Arc on loopback NetworkTables); not yet run on a robot.
+
 - **Catalyst Ghost: what to do when the robot is hit** (`CatalystGhost.Builder.recovery(GhostRecovery)`).
   *Added 2026-12-27.* `GhostRecovery.RETURN`, the default and the behaviour until now, drives back to where the
   robot was knocked off. `GhostRecovery.REPLAN` plans a short route from where the robot is to a point up to 2 s
